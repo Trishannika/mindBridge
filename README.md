@@ -24,6 +24,7 @@ It is a **design demonstration** of a proactive, rule-based nudge companion. It 
    - `MONGODB_URI`: MongoDB Atlas connection string (optional; without it, event logging is skipped and Insights shows an error message).
    - `MONGODB_DB`: database name (default `mindbridge`).
    - `DEMO_ONLY=true` and `NEXT_PUBLIC_DEMO_ONLY=true`: public demo mode (see below). Set both to the same value; rebuild after changing `NEXT_PUBLIC_DEMO_ONLY`.
+   - `ALLOW_IMAGE_UPLOAD=true`: allows image upload in the chat (local or authorised use only). Keep it empty in any public deployment. It is ignored when `DEMO_ONLY=true`.
 3. Start the dev server: `npm run dev`
 4. Open http://localhost:3000
 
@@ -59,6 +60,16 @@ Other commands: `npm run lint`, `npm run build`, `npm start`, `node --test` (uni
 - A serious phrase shows only the Support card, and the message is never sent to Gemini (checked in the browser and again on the server).
 - If Gemini fails or the quota is used up, the chat shows: "I could not answer just now. Please try again in a moment." The nudge logic keeps working.
 - The persona demo (`/demo`) is separate: its scripted, fictional conversations never mix into the real chat.
+
+## Chat features
+
+- **Model chip** under the input, from `GET /api/config` (label derived from `GEMINI_MODEL`, or "Fallback mode").
+- **Attach menu** ("+"): text files (.txt, .md, .csv, max 100 KB; personal information is masked and the chip lists what was hidden; max 4000 characters sent) and, only with `ALLOW_IMAGE_UPLOAD=true`, one JPEG/PNG image per message (re-encoded in the browser to strip EXIF/GPS, with a privacy confirm dialog). Drag and drop works for files.
+- Stop while waiting, Regenerate on the last reply (uses one request), copy, hover timestamps, toasts.
+- Sidebar search and inline rename. Temporary chat (top bar): not saved, gone when the page closes.
+- Character counter after 800 of 1000 characters.
+- Shortcuts: `/` focuses the input, `Ctrl+Shift+O` starts a new chat.
+- First-visit notice (shown once). Settings: language, theme, text size (Small / Medium / Large for projectors), statistics switch, clear all chats.
 
 ## Phase 5 notes (Demo, Support, Privacy, DEMO_ONLY)
 

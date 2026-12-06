@@ -114,7 +114,7 @@ export default function InsightsPage() {
       <div
         role="group"
         aria-label={t.dataset}
-        className="mt-4 inline-flex gap-1 rounded-control bg-hover p-0.5 text-item"
+        className="mt-4 inline-flex gap-1 rounded-control bg-subtle p-0.5 text-item"
       >
         {["synthetic", "optin"].map((ds) => (
           <button
@@ -154,7 +154,7 @@ export default function InsightsPage() {
             <button
               type="button"
               onClick={retry}
-              className="mt-2 inline-flex h-8 items-center rounded-control border border-line bg-surface px-3 hover:bg-hover"
+              className="mt-2 inline-flex h-8 items-center rounded-control border border-line bg-surface px-3 text-label font-medium hover:bg-subtle"
             >
               {t.retry}
             </button>
@@ -186,7 +186,7 @@ function TriggerCard({ name, s, t }) {
   return (
     <li className={`p-4 ${card}`}>
       <div className="flex items-baseline justify-between gap-2">
-        <h2 className="font-semibold">{name}</h2>
+        <h2 className="text-body font-semibold">{name}</h2>
         <span className="text-item text-muted">
           {t.shown}: <span className="font-semibold tabular-nums text-fg">{s.shown}</span>
         </span>
@@ -205,10 +205,10 @@ function TriggerCard({ name, s, t }) {
             </div>
             <div
               aria-hidden="true"
-              className="mt-1 h-2 w-full overflow-hidden rounded-full bg-hover"
+              className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-subtle"
             >
               <div
-                className="h-full rounded-full bg-accent-gradient"
+                className="h-full rounded-full bg-accent"
                 style={{ width: `${Math.min(100, s.rates[action])}%` }}
               />
             </div>

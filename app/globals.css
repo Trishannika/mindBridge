@@ -6,41 +6,60 @@
 /* ---------- Design tokens (light) ---------- */
 :root {
   --app-bg: #ffffff;
-  --sidebar-bg: #f7f7f8;
+  --sidebar-bg: #f7f8fa;
   --surface: #ffffff;
+  --subtle: #f3f4f6;
+  --hover: #eef0f3;
   --border: #e5e7eb;
-  --text: #111827;
-  --muted: #6b7280; /* 4.8:1 on white */
-  --hover: #f0f1f3;
+  --text: #0f172a;
+  --muted: #64748b; /* 4.7:1 on white, 4.5:1 on the sidebar */
   --bubble: #f3f4f6;
-  /* One accent family: indigo -> teal. Solid accent = indigo (6.3:1 on white). */
+  /* One accent family: indigo -> sky. Solid accent = indigo (6.3:1 on white). */
   --accent: #4f46e5;
   --accent-soft: #eef2ff;
   --accent-from: #4f46e5;
-  --accent-to: #0ea5a4;
-  /* Gradient TEXT needs 3:1 for large text, so the teal end is a shade darker. */
-  --accent-text-to: #0d8584;
-  --code-bg: #0f1115;
-  --code-text: #e6e8eb;
+  --accent-to: #0ea5e9;
+  /* Gradient TEXT needs 3:1 (large text), so its sky end is a shade darker. */
+  --accent-text-from: #4f46e5;
+  --accent-text-to: #0284c7;
+  --ring: rgb(79 70 229 / 0.4);
+  --input-shadow: 0 1px 2px rgb(0 0 0 / 0.06);
+  --code-bg: #f8fafc;
+  --code-text: #0f172a;
+
+  /* Type scale multipliers: Settings > Text size (--ui-scale, set on <html>)
+     and the language (Bangla glyphs look smaller, so Bangla is 16/15 larger). */
+  --lang-scale: 1;
+  --fs: calc(var(--ui-scale, 1) * var(--lang-scale));
+  --lh-body: 1.65;
+  --lh-item: 1.5;
+}
+
+html[lang="bn"] {
+  --lang-scale: 1.0667; /* 15px -> 16px */
+  --lh-body: 1.75;
+  --lh-item: 1.6;
 }
 
 /* ---------- Design tokens (dark) ---------- */
 .dark {
-  --app-bg: #0f1115;
-  --sidebar-bg: #14171c;
-  --surface: #1a1e25;
-  --border: #262b33;
-  --text: #e6e8eb;
-  --muted: #9aa3af;
-  --hover: #20252d;
-  --bubble: #222731;
-  --accent: #a5b4fc; /* light indigo for text/icons on dark (9:1) */
-  --accent-soft: rgb(79 70 229 / 0.16);
-  --accent-from: #4f46e5;
-  --accent-to: #0ea5a4;
-  --accent-text-from: #a5b4fc;
-  --accent-text-to: #5eead4;
-  --code-bg: #0b0d11;
+  --app-bg: #0b0f14;
+  --sidebar-bg: #0f141a;
+  --surface: #151b23;
+  --subtle: #1b232c;
+  --hover: #1f2832;
+  --border: #232b35;
+  --text: #e6eaf0;
+  --muted: #8b97a6; /* 6.4:1 on the background */
+  --bubble: #1b232c;
+  --accent: #818cf8;
+  --accent-soft: rgb(129 140 248 / 0.14);
+  --accent-text-from: #818cf8;
+  --accent-text-to: #38bdf8;
+  --ring: rgb(129 140 248 / 0.4);
+  --input-shadow: 0 1px 2px rgb(0 0 0 / 0.3);
+  --code-bg: #10161d;
+  --code-text: #e6eaf0;
   color-scheme: dark;
 }
 
@@ -50,6 +69,7 @@
   --color-app: var(--app-bg);
   --color-sidebar: var(--sidebar-bg);
   --color-surface: var(--surface);
+  --color-subtle: var(--subtle);
   --color-line: var(--border);
   --color-fg: var(--text);
   --color-muted: var(--muted);
@@ -57,40 +77,71 @@
   --color-bubble: var(--bubble);
   --color-accent: var(--accent);
   --color-accent-soft: var(--accent-soft);
+  --color-ring: var(--ring);
   --color-code: var(--code-bg);
   --color-code-fg: var(--code-text);
 
-  /* Type scale: compact, readable. Nothing above 20px except the hero (28px). */
-  --text-caption: 12px;
+  /* Type scale (4px grid). Nothing above 20px except the greeting (30px). */
+  --text-caption: calc(12px * var(--fs));
   --text-caption--line-height: 1.5;
-  --text-item: 14px;
-  --text-item--line-height: 1.5;
-  --text-body: 15px;
-  --text-body--line-height: 1.6;
-  --text-title: 20px;
+  --text-label: calc(13px * var(--fs));
+  --text-label--line-height: 1.5;
+  --text-item: calc(14px * var(--fs));
+  --text-item--line-height: var(--lh-item);
+  --text-body: calc(15px * var(--fs));
+  --text-body--line-height: var(--lh-body);
+  --text-heading: calc(16px * var(--fs));
+  --text-heading--line-height: 1.5;
+  --text-title: calc(20px * var(--fs));
   --text-title--line-height: 1.35;
-  --text-hero: 28px;
+  --text-hero: calc(30px * var(--fs));
   --text-hero--line-height: 1.25;
 
   --radius-control: 8px;
   --radius-card: 12px;
-  --radius-bubble: 16px;
+  --radius-bubble: 18px;
+  --radius-input: 24px;
+
+  --shadow-input: var(--input-shadow);
 }
 
-/* Gradients: only for the logo tile, send button, hero title, empty-state glow
-   and the sidebar active bar. Never behind body text. */
+/* Gradients: only for the logo tile, send button, greeting text, the faint
+   empty-state glow and the sidebar active bar. Never behind body text. */
 @utility bg-accent-gradient {
   background-image: linear-gradient(135deg, var(--accent-from), var(--accent-to));
 }
 @utility text-accent-gradient {
-  background-image: linear-gradient(
-    90deg,
-    var(--accent-text-from, var(--accent-from)),
-    var(--accent-text-to)
-  );
+  background-image: linear-gradient(90deg, var(--accent-text-from), var(--accent-text-to));
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
+}
+/* Section labels: 13px / 500, uppercase, muted, 0.04em tracking. */
+@utility section-label {
+  font-size: var(--text-label);
+  line-height: 1.5;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+/* New messages fade in (off with prefers-reduced-motion). */
+@keyframes msg-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@utility animate-msg-in {
+  animation: msg-in 150ms ease-out both;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
 }
 
 @layer base {
@@ -101,14 +152,38 @@
     background-color: var(--app-bg);
     color: var(--text);
     font-family: var(--font-sans);
-    font-size: 15px;
-    line-height: 1.6;
+    font-size: calc(15px * var(--fs));
+    line-height: var(--lh-body);
+    font-weight: 400;
+    font-feature-settings: "cv11", "ss01";
+  }
+  h1,
+  h2,
+  h3 {
+    letter-spacing: -0.01em;
   }
 
-  /* Visible keyboard focus everywhere. In the base layer, so components
-     (e.g. the composer textarea) can turn it off with a utility class. */
+  /* Visible keyboard focus everywhere, accent at 40%. In the base layer, so
+     components (e.g. the composer textarea) can turn it off with a utility. */
   :focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--ring);
     outline-offset: 2px;
+  }
+
+  button,
+  a,
+  input,
+  textarea {
+    transition-duration: 150ms;
+    transition-timing-function: ease;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      transition-duration: 0ms !important;
+      animation-duration: 0ms !important;
+    }
   }
 }

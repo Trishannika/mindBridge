@@ -132,8 +132,8 @@ export default function PrivacyPage() {
 
       {t.sections.map((section) => (
         <section key={section.title} className="mt-6">
-          <h2 className="font-semibold">{section.title}</h2>
-          <ul className="mt-2 list-disc space-y-1 pl-5 text-fg">
+          <h2 className="section-label">{section.title}</h2>
+          <ul className="mt-2 list-disc space-y-1.5 pl-5 text-item text-fg marker:text-muted">
             {section.items.map((item) => (
               <li key={item}>{item}</li>
             ))}
@@ -142,12 +142,12 @@ export default function PrivacyPage() {
       ))}
 
       <section aria-labelledby="stats-heading" className={`mt-8 p-4 ${card}`}>
-        <h2 id="stats-heading" className="mb-2 font-semibold">{t.statsTitle}</h2>
+        <h2 id="stats-heading" className="mb-2 text-body font-semibold">{t.statsTitle}</h2>
         <StatsSwitch idPrefix="privacy" />
       </section>
 
       <section aria-labelledby="delete-heading" className={`mt-4 p-4 ${card}`}>
-        <h2 id="delete-heading" className="font-semibold">{t.deleteTitle}</h2>
+        <h2 id="delete-heading" className="text-body font-semibold">{t.deleteTitle}</h2>
         <p className="mt-1 text-item text-fg">{t.deleteText}</p>
 
         {(stage === "idle" || stage === "done" || stage === "partial") && (
@@ -174,7 +174,7 @@ export default function PrivacyPage() {
               <button
                 type="button"
                 onClick={() => setStage("idle")}
-                className="inline-flex h-8 items-center rounded-control border border-line bg-surface px-3 text-item hover:bg-hover"
+                className="inline-flex h-8 items-center rounded-control border border-line bg-surface px-3 text-label font-medium hover:bg-subtle"
               >
                 {t.cancel}
               </button>

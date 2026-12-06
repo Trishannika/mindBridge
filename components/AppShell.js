@@ -2,15 +2,21 @@
 
 // components/AppShell.js
 // Layout: 260px sidebar (static and collapsible on desktop, slide-in drawer on
-// mobile) + a slim 48px top bar + the page content.
-// Also keeps <html> in step with the chosen theme and language.
+// mobile) + a 52px transparent top bar (border only after scrolling) + the page.
+// Also keeps <html> in step with the chosen theme, language and text size,
+// shows the first-visit notice and the toasts, and handles shortcuts:
+// "/" focuses the chat input, Ctrl+Shift+O starts a new chat.
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { usePathname } from "next/navigation";
-import { PanelLeft } from "lucide-react";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { History, LifeBuoy, PanelLeft } from "lucide-react";
+import { useAppConfig } from "./useAppConfig.js";
+import Modal, { modalButton } from "./Modal.js";
+import { Toaster } from "./toast.js";
 import Sidebar from "./Sidebar.js";
 import { UI } from "./uiText.js";
-import { actions, chatTitle, useAppState } from "./appStore.js";
+import { TEXT_SCALE, actions, useAppState } from "./appStore.js";
 
 const DESKTOP = "(min-width: 1024px)";
 
@@ -28,13 +34,48 @@ export default function AppShell({ children }) {
   const closeRef = useRef(null);
   const toggleRef = useRef(null);
   const pathname = usePathname();
+  const router = useRouter();
   const isDesktop = useSyncExternalStore(subscribeDesktop, isDesktopNow, () => true);
+  const config = useAppConfig();
+  // The top bar gets its hairline border only once the content is scrolled.
+  const [scrolled, setScrolled] = useState(false);
+  const [scrollPath, setScrollPath] = useState(pathname);
+  if (scrollPath !== pathname) {
+    setScrollPath(pathname);
+    setScrolled(false);
+  }
 
   useEffect(() => {
     if (!s.hydrated) return;
     document.documentElement.classList.toggle("dark", s.theme === "dark");
     document.documentElement.lang = s.lang;
-  }, [s.hydrated, s.theme, s.lang]);
+    document.documentElement.style.setProperty("--ui-scale", String(TEXT_SCALE[s.textSize] ?? 1));
+  }, [s.hydrated, s.theme, s.lang, s.textSize]);
+
+  // Keyboard shortcuts.
+  useEffect(() => {
+    function focusInput() {
+      document.getElementById("chat-input")?.focus();
+    }
+    function onKey(e) {
+      const target = e.target;
+      const typing =
+        target instanceof HTMLElement &&
+        (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName));
+      if (e.key === "/" && !typing && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        if (!document.getElementById("chat-input")) return;
+        e.preventDefault();
+        focusInput();
+      } else if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "o") {
+        e.preventDefault();
+        actions.newChat();
+        if (pathname !== "/") router.push("/");
+        requestAnimationFrame(focusInput);
+      }
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [pathname, router]);
 
   // Follow OS theme changes while the preference is "system".
   useEffect(() => {
@@ -70,10 +111,6 @@ export default function AppShell({ children }) {
     else setOpen(true);
   }
 
-  const activeChat = s.chats.find((c) => c.id === s.activeChatId);
-  const pageKey = pathname.replace(/^\//, "");
-  const title =
-    pathname === "/" ? (activeChat ? chatTitle(activeChat, t.untitled) : t.newChat) : (t.nav[pageKey] ?? t.appName);
   const sidebarExpanded = isDesktop ? !s.sidebarCollapsed : open;
 
   return (
@@ -97,7 +134,11 @@ export default function AppShell({ children }) {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-12 shrink-0 items-center gap-2 border-b border-line bg-app px-2 sm:px-3">
+        <header
+          className={`flex h-[52px] shrink-0 items-center gap-2 border-b px-2 transition-colors sm:px-3 ${
+            scrolled ? "border-line" : "border-transparent"
+          }`}
+        >
           <button
             ref={toggleRef}
             type="button"
@@ -105,14 +146,86 @@ export default function AppShell({ children }) {
             aria-label={t.toggleSidebar}
             aria-controls="sidebar"
             aria-expanded={sidebarExpanded}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-control text-muted hover:bg-hover hover:text-fg"
+            className={`inline-flex h-8 w-8 items-center justify-center rounded-control text-muted hover:bg-hover hover:text-fg ${
+              s.sidebarCollapsed ? "" : "lg:hidden"
+            }`}
           >
-            <PanelLeft className="h-[18px] w-[18px]" aria-hidden />
+            <PanelLeft className="h-4 w-4" aria-hidden />
           </button>
-          <p className="min-w-0 flex-1 truncate text-item font-medium">{s.hydrated ? title : ""}</p>
+          <div className="flex min-w-0 flex-1 items-center gap-2 pl-1">
+            {/* The sidebar already shows the wordmark when it is open on desktop. */}
+            <span className={`text-body font-medium text-fg/80 ${s.sidebarCollapsed ? "" : "lg:hidden"}`}>MindBridge</span>
+            {config && (
+              <span className="hidden truncate rounded-full border border-line px-2 py-px text-caption text-muted sm:inline">
+                {config.modelLabel}
+              </span>
+            )}
+          </div>
+          {pathname === "/" && (
+            <button
+              type="button"
+              role="switch"
+              aria-checked={s.temporaryMode}
+              onClick={() => actions.setTemporaryMode(!s.temporaryMode)}
+              title={t.temporaryHint}
+              className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-control px-2.5 text-label font-medium transition-colors ${
+                s.temporaryMode ? "bg-accent-soft text-accent" : "text-muted hover:bg-hover hover:text-fg"
+              }`}
+            >
+              <History className="h-4 w-4" strokeWidth={1.75} aria-hidden />
+              <span className="hidden sm:inline">{t.temporary}</span>
+              <span className="sr-only sm:hidden">{t.temporary}</span>
+            </button>
+          )}
+          {pathname !== "/support" && (
+            <Link
+              href="/support"
+              className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-control border border-line bg-subtle px-2.5 text-label font-medium text-fg/90 transition-colors hover:bg-hover"
+            >
+              <LifeBuoy className="h-4 w-4 text-muted" strokeWidth={1.75} aria-hidden />
+              <span className="hidden sm:inline">{t.nav.support}</span>
+              <span className="sr-only sm:hidden">{t.nav.support}</span>
+            </Link>
+          )}
         </header>
-        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">{children}</div>
+        <div
+          className="flex min-h-0 flex-1 flex-col overflow-y-auto"
+          onScrollCapture={(e) => {
+            const next = e.target.scrollTop > 0;
+            if (next !== scrolled) setScrolled(next);
+          }}
+        >
+          {children}
+        </div>
       </div>
+
+      <Toaster />
+
+      {s.hydrated && !s.noticeSeen && (
+        <Modal
+          title={t.noticeTitle}
+          actions={
+            <button type="button" className={modalButton.primary} onClick={() => actions.acknowledgeNotice()}>
+              {t.understand}
+            </button>
+          }
+        >
+          {t.noticeLines.map((line) => (
+            <p key={line} className="mt-2 first:mt-0">
+              {line}
+            </p>
+          ))}
+          <p className="mt-2">{t.noticeLinks}</p>
+          <p className="mt-2 flex gap-4">
+            <Link href="/support" onClick={() => actions.acknowledgeNotice()} className="font-medium text-accent underline underline-offset-2">
+              {t.nav.support}
+            </Link>
+            <Link href="/privacy" onClick={() => actions.acknowledgeNotice()} className="font-medium text-accent underline underline-offset-2">
+              {t.nav.privacy}
+            </Link>
+          </p>
+        </Modal>
+      )}
     </div>
   );
 }

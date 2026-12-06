@@ -50,8 +50,9 @@ export default function SupportPage() {
 
   return (
     <PageContainer title={t.title}>
-      <p className="mt-2 text-fg">{t.calm}</p>
-      <p className="mt-1 text-fg">{t.trust}</p>
+      <p className="mt-1.5 max-w-[680px] text-item text-muted">
+        {t.calm} {t.trust}
+      </p>
 
       <section
         aria-labelledby="emergency-heading"
@@ -68,13 +69,13 @@ export default function SupportPage() {
       </section>
 
       <section aria-labelledby="list-heading" className="mt-6">
-        <h2 id="list-heading" className="font-semibold">{t.listTitle}</h2>
+        <h2 id="list-heading" className="section-label">{t.listTitle}</h2>
         <ul className="mt-3 flex flex-col gap-3">
           {helplines.map((entry) => {
             const view = helplineView(entry, lang);
             return (
-              <li key={entry.id} className={`p-4 ${card}`}>
-                <h3 className="font-semibold">{view.name}</h3>
+              <li key={entry.id} className={`p-4 text-item ${card}`}>
+                <h3 className="text-body font-semibold">{view.name}</h3>
                 {view.placeholder ? (
                   <p className="mt-1 text-item italic text-muted">{view.placeholder}</p>
                 ) : (

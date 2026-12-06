@@ -1,15 +1,23 @@
 // components/Logo.js
-// Original MindBridge mark: two nodes joined by an arch (a bridge),
-// on a gradient tile (indigo -> teal, the app's single accent family).
+// Original MindBridge mark: a person's head above a bridge, on a gradient
+// tile (indigo -> sky, the app's single accent family). Same drawing as
+// app/icon.svg (favicon). Each instance gets its own gradient id, so several
+// logos can share one page.
+//
+// Props: size (px, default 28), withWordmark (adds "MindBridge" 16px/600),
+// className (extra classes on the svg), title (accessible name; otherwise
+// the mark is decorative).
 
 import { useId } from "react";
 
-export default function Logo({ className = "h-8 w-8", title }) {
-  const gradientId = `mb-logo-${useId().replace(/:/g, "")}`;
-  return (
+export default function Logo({ size = 28, withWordmark = false, className = "", title }) {
+  const gradientId = `mb-logo-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
+  const mark = (
     <svg
       viewBox="0 0 32 32"
-      className={className}
+      width={size}
+      height={size}
+      className={`shrink-0 ${className}`}
       role={title ? "img" : undefined}
       aria-hidden={title ? undefined : "true"}
       focusable="false"
@@ -17,21 +25,28 @@ export default function Logo({ className = "h-8 w-8", title }) {
       {title && <title>{title}</title>}
       <defs>
         <linearGradient id={gradientId} x1="0" y1="0" x2="32" y2="32" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#4f46e5" />
-          <stop offset="1" stopColor="#0ea5a4" />
+          <stop stopColor="#4F46E5" />
+          <stop offset="1" stopColor="#0EA5E9" />
         </linearGradient>
       </defs>
       <rect width="32" height="32" rx="9" fill={`url(#${gradientId})`} />
-      <path d="M7 21c2.5-7 15.5-7 18 0" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" />
+      <circle cx="16" cy="10.5" r="3" fill="#fff" />
+      <path d="M6 22C6 15.5 26 15.5 26 22" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" />
+      <path d="M5 23.5H27" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" />
       <path
-        d="M11 21v-3.2M16 21v-5M21 21v-3.2"
+        d="M11 18.3V23.5M16 17.3V23.5M21 18.3V23.5"
         stroke="#fff"
-        strokeOpacity="0.8"
         strokeWidth="1.6"
         strokeLinecap="round"
+        opacity=".75"
       />
-      <circle cx="7" cy="21" r="2.6" fill="#fff" />
-      <circle cx="25" cy="21" r="2.6" fill="#fff" />
     </svg>
+  );
+  if (!withWordmark) return mark;
+  return (
+    <span className="inline-flex min-w-0 items-center gap-2">
+      {mark}
+      <span className="truncate text-[16px] font-semibold tracking-[-0.01em] text-fg">MindBridge</span>
+    </span>
   );
 }

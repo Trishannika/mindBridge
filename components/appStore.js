@@ -23,7 +23,11 @@ export const UI_KEYS = {
   activeChat: "mindbridge.activeChat",
   theme: "mindbridge.theme",
   sessionStart: "mindbridge.sessionStart", // sessionStorage
+  textSize: "mindbridge.textSize", // "small" | "medium" | "large"
+  noticeSeen: "mindbridge.noticeSeen", // first-visit notice acknowledged
 };
+
+export const TEXT_SCALE = { small: 0.9, medium: 1, large: 1.15 };
 
 const SERVER_STATE = Object.freeze({
   hydrated: false,
@@ -31,6 +35,9 @@ const SERVER_STATE = Object.freeze({
   theme: "light",
   themePref: "system", // "light" | "dark" | "system"
   sidebarCollapsed: false, // desktop only, in memory (not stored)
+  temporaryMode: false, // in memory: new chats are not saved to localStorage
+  textSize: "medium",
+  noticeSeen: true, // server render: no dialog until the browser state is read
   chats: [],
   activeChatId: null,
   lowMoodCount: 0,
@@ -98,6 +105,9 @@ function init() {
     theme: themePref === "system" ? systemTheme() : themePref,
     themePref,
     sidebarCollapsed: false,
+    temporaryMode: false,
+    textSize: TEXT_SCALE[loadJSON(UI_KEYS.textSize, "medium")] ? loadJSON(UI_KEYS.textSize, "medium") : "medium",
+    noticeSeen: loadJSON(UI_KEYS.noticeSeen, false) === true,
     chats,
     activeChatId: chats.some((c) => c.id === activeChatId) ? activeChatId : null,
     lowMoodCount: loadJSON(KEYS.lowMoodCount, 0),
@@ -116,7 +126,14 @@ const PERSIST = {
   nudgeHistory: KEYS.nudgeHistory,
   chats: UI_KEYS.chats,
   activeChatId: UI_KEYS.activeChat,
+  textSize: UI_KEYS.textSize,
+  noticeSeen: UI_KEYS.noticeSeen,
   // theme is saved by setThemePref (null = system), not here.
+};
+
+// Temporary chats live in memory only: they are never written to localStorage.
+const SAVE_FILTER = {
+  chats: (chats) => chats.filter((c) => !c.temporary),
 };
 
 export function getState() {
@@ -127,7 +144,7 @@ export function getState() {
 function setState(patch) {
   state = { ...getState(), ...patch };
   for (const key of Object.keys(patch)) {
-    if (PERSIST[key]) saveJSON(PERSIST[key], patch[key]);
+    if (PERSIST[key]) saveJSON(PERSIST[key], SAVE_FILTER[key] ? SAVE_FILTER[key](patch[key]) : patch[key]);
   }
   listeners.forEach((l) => l());
 }
@@ -144,6 +161,7 @@ export function useAppState() {
 // ---- selectors ----
 
 export function chatTitle(chat, fallback) {
+  if (typeof chat.title === "string" && chat.title.trim() !== "") return sanitize(chat.title.trim());
   const first = chat.messages.find((m) => m.role === "user");
   if (!first) return fallback;
   const text = sanitize(first.text).replace(/\s+/g, " ").trim();
@@ -182,14 +200,37 @@ export const actions = {
    * (new session start, sharing OFF).
    */
   forgetEverything: (alsoKeep = []) => {
-    clearLocalData([KEYS.lang, UI_KEYS.theme, ...alsoKeep]);
+    clearLocalData([KEYS.lang, UI_KEYS.theme, UI_KEYS.textSize, ...alsoKeep]);
     state = init();
     listeners.forEach((l) => l());
   },
 
   /** Starts a new conversation. Session timer and counters are NOT reset. */
   newChat: () => setState({ activeChatId: null }),
-  selectChat: (id) => setState({ activeChatId: id }),
+  /** Opening a saved chat leaves temporary mode. */
+  selectChat: (id) => setState({ activeChatId: id, temporaryMode: false }),
+  /**
+   * Temporary chat on/off. Starts a fresh conversation either way. Rules,
+   * session timer and counters are NOT affected.
+   */
+  setTemporaryMode: (on) => {
+    const s = getState();
+    setState({
+      temporaryMode: Boolean(on),
+      activeChatId: null,
+      // Leaving temporary mode drops temporary chats from memory too.
+      chats: on ? s.chats : s.chats.filter((c) => !c.temporary),
+    });
+  },
+  renameChat: (id, title) => {
+    const clean = String(title ?? "").replace(/\s+/g, " ").trim().slice(0, 80);
+    setState({
+      chats: getState().chats.map((c) => (c.id === id ? { ...c, title: clean || undefined } : c)),
+    });
+  },
+  clearChats: () => setState({ chats: [], activeChatId: null }),
+  setTextSize: (size) => setState({ textSize: TEXT_SCALE[size] ? size : "medium" }),
+  acknowledgeNotice: () => setState({ noticeSeen: true }),
   deleteChat: (id) => {
     const s = getState();
     setState({
@@ -206,7 +247,12 @@ export const actions = {
     const s = getState();
     const existing = chatId ? s.chats.find((c) => c.id === chatId) : null;
     if (!existing) {
-      const chat = { id: chatId ?? newId(), updatedAt: Date.now(), messages: updater([]) };
+      const chat = {
+        id: chatId ?? newId(),
+        updatedAt: Date.now(),
+        messages: updater([]),
+        ...(s.temporaryMode ? { temporary: true } : {}),
+      };
       setState({ chats: [chat, ...s.chats], activeChatId: chat.id });
       return chat.id;
     }

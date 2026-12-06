@@ -102,7 +102,7 @@ const TEXT = {
 };
 
 const button =
-  "inline-flex h-8 items-center rounded-control border border-line bg-surface px-3 text-item font-medium hover:bg-hover disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex h-9 items-center rounded-control border border-line bg-surface px-3.5 text-item font-medium transition-colors hover:bg-subtle disabled:cursor-not-allowed disabled:opacity-50";
 
 export default function DemoPage() {
   const s = useAppState();
@@ -152,7 +152,7 @@ export default function DemoPage() {
     <PageContainer title={t.title} intro={t.intro}>
 
       <section aria-labelledby="persona-heading" className="mt-6">
-        <h2 id="persona-heading" className="text-item font-semibold uppercase tracking-wide text-muted">
+        <h2 id="persona-heading" className="section-label">
           {t.choose}
         </h2>
         <ul className="mt-2 grid gap-3 sm:grid-cols-3">
@@ -167,11 +167,11 @@ export default function DemoPage() {
                   className={`h-full w-full rounded-card border p-4 text-left transition-colors ${
                     active
                       ? "border-accent bg-accent-soft"
-                      : "border-line bg-surface hover:border-accent/50 hover:bg-hover"
+                      : "border-line bg-surface hover:bg-subtle"
                   }`}
                 >
-                  <span className="block font-semibold">{p.name[lang] ?? p.name.en}</span>
-                  <span className="block text-item text-fg">{p.summary[lang] ?? p.summary.en}</span>
+                  <span className="block text-body font-semibold">{p.name[lang] ?? p.name.en}</span>
+                  <span className="mt-0.5 block text-item text-muted">{p.summary[lang] ?? p.summary.en}</span>
                   <span className="mt-2 inline-block rounded-full bg-amber-100 px-2 py-0.5 text-caption font-medium text-amber-900 dark:bg-amber-900/50 dark:text-amber-100">
                     {p.label[lang] ?? p.label.en}
                   </span>
@@ -213,7 +213,7 @@ export default function DemoPage() {
           {revealed === 0 ? (
             <p className="text-item text-muted">{t.startHint}</p>
           ) : (
-            <ul className="flex flex-col gap-8" aria-live="polite">
+            <ul className="flex flex-col gap-6" aria-live="polite">
               {persona.steps.slice(0, revealed).map((step, i) => {
                 const r = results[i];
                 const base = `demo-${persona.id}-${i}`;
@@ -239,9 +239,9 @@ export default function DemoPage() {
 
         <aside
           aria-labelledby="rules-heading"
-          className="h-fit rounded-card border border-line bg-sidebar p-4 text-item"
+          className="h-fit rounded-card border border-line bg-subtle p-4 text-item"
         >
-          <h2 id="rules-heading" className="font-semibold">{t.panel}</h2>
+          <h2 id="rules-heading" className="section-label">{t.panel}</h2>
           {!current ? (
             <p className="mt-2 text-muted">{t.noStep}</p>
           ) : (
@@ -285,8 +285,8 @@ export default function DemoPage() {
       </div>
 
       <section aria-labelledby="about-heading" className={`mt-6 p-4 sm:p-5 ${card}`}>
-        <h2 id="about-heading" className="font-semibold">{t.aboutTitle}</h2>
-        <ul className="mt-2 list-disc space-y-1 pl-5 text-item text-fg">
+        <h2 id="about-heading" className="text-body font-semibold">{t.aboutTitle}</h2>
+        <ul className="mt-2 list-disc space-y-1.5 pl-5 text-item text-fg marker:text-muted">
           {t.about.map((line) => (
             <li key={line}>{line}</li>
           ))}

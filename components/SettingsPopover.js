@@ -3,11 +3,13 @@
 // components/SettingsPopover.js
 // "Settings" button at the bottom of the sidebar. Opens a small popover with:
 // language (BN / EN), theme (light / dark / system) and the opt-in
-// statistics switch (with "Delete my shared statistics").
+// statistics switch (with "Delete my shared statistics"), text size
+// (Small / Medium / Large, for projectors) and "Clear all chats".
 // Escape or a click outside closes it; focus returns to the button.
 
 import { useEffect, useId, useRef, useState } from "react";
-import { Monitor, Moon, Settings, Sun } from "lucide-react";
+import { Monitor, Moon, Settings, Sun, Trash2 } from "lucide-react";
+import { toast } from "./toast.js";
 import StatsSwitch from "./StatsSwitch.js";
 import { UI } from "./uiText.js";
 import { actions, useAppState } from "./appStore.js";
@@ -84,9 +86,9 @@ export default function SettingsPopover({ itemClass }) {
           id={panelId}
           role="dialog"
           aria-label={t.settings}
-          className="absolute bottom-full left-0 right-0 z-50 mb-2 rounded-card border border-line bg-surface p-3 shadow-lg"
+          className="absolute bottom-full left-0 right-0 z-50 mb-2 max-h-[75vh] overflow-y-auto rounded-card border border-line bg-surface p-3 shadow-lg"
         >
-          <p className="mb-1.5 text-caption font-medium text-muted">{t.language}</p>
+          <p className="section-label mb-1.5">{t.language}</p>
           <Segmented
             label={t.language}
             value={s.lang}
@@ -97,7 +99,7 @@ export default function SettingsPopover({ itemClass }) {
             ]}
           />
 
-          <p className="mb-1.5 mt-3 text-caption font-medium text-muted">{t.theme}</p>
+          <p className="section-label mb-1.5 mt-4">{t.theme}</p>
           <Segmented
             label={t.theme}
             value={s.themePref}
@@ -109,8 +111,37 @@ export default function SettingsPopover({ itemClass }) {
             ]}
           />
 
+          <p className="section-label mb-1.5 mt-4">{t.textSize}</p>
+          <Segmented
+            label={t.textSize}
+            value={s.textSize}
+            onChange={(v) => actions.setTextSize(v)}
+            options={[
+              { value: "small", label: t.sizes.small },
+              { value: "medium", label: t.sizes.medium },
+              { value: "large", label: t.sizes.large },
+            ]}
+          />
+
           <div className="mt-3 border-t border-line pt-3">
             <StatsSwitch idPrefix="settings" showDelete />
+          </div>
+
+          <div className="mt-3 border-t border-line pt-3">
+            <button
+              type="button"
+              disabled={s.chats.length === 0}
+              onClick={() => {
+                if (window.confirm(t.confirmClearAll)) {
+                  actions.clearChats();
+                  toast("cleared");
+                }
+              }}
+              className="inline-flex h-8 w-full items-center gap-2 rounded-control px-2 text-item font-medium text-rose-700 hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-50 dark:text-rose-300 dark:hover:bg-rose-950/40"
+            >
+              <Trash2 className="h-4 w-4" aria-hidden />
+              {t.clearAll}
+            </button>
           </div>
         </div>
       )}

@@ -53,7 +53,7 @@
 - `lib/eventValidation.js` accepts exactly `{ sessionId, triggerId, action }` and rejects any extra field.
 - Events expire after 90 days (TTL index on `createdAt`). Users can delete their shared events (DELETE `/api/nudge-log`), which also starts a new session id.
 - `/api/insights` returns only aggregated counts. Never raw documents or session ids.
-- Server logs only the error name and code (`[nudge-log] insert failed: <name> <code>`), never the request body or the URI.
+- Server logs only the error name and code (`[nudge-log] insert failed: <name> <code>`), never the request body or the URI. `/api/chat` never logs file names, file content or image data.
 - Chat history lives in browser localStorage only.
 - Send Gemini at most the last 10 sanitized messages for a chat reply, and only the approved nudge text (no chat text) for nudge rewording.
 - Sanitize names, phone numbers, and addresses first (`lib/sanitizer.js`).
@@ -79,6 +79,16 @@
 - Main UI wording: no "demo" except on `/demo`, the "Persona demo" link, DEMO_ONLY notices, and the Insights "Demo data" dataset label (fictional data must stay labelled).
 - Keep these safety lines: the muted line under the input ("MindBridge can make mistakes. It is not a medical or counselling service. Please do not enter personal information.", BN + EN) and the full disclaimer on the Privacy page. The Support link stays in the sidebar.
 - Gemini fallback line: "I could not answer just now. Please try again in a moment." (`lib/chatProvider.js`).
+
+## Chat features and attachments
+- `GET /api/config` returns only `{ modelLabel, geminiEnabled, demoOnly, allowImages }`. The model label is derived from `GEMINI_MODEL` (`lib/appConfig.js`); never hard-code a model name in the UI. "Fallback mode" when Gemini is off or DEMO_ONLY is on.
+- Text files: .txt/.md/.csv, max 100 KB, masked with `analyze()` (`lib/sanitizer.js`), max 4000 characters (`lib/attachments.js`). The server validates again and sends the text to Gemini only inside the untrusted file block (`buildFileBlock` in `lib/gemini.js`).
+- A serious phrase in file text blocks Gemini (browser AND server) and shows only the Support card. Personal information in a file shows the personal_info nudge.
+- **Image upload must stay OFF in any public deployment** (`ALLOW_IMAGE_UPLOAD` empty). When on: JPEG/PNG max 4 MB in the browser, re-encoded to JPEG 1024px quality 0.8 (drops EXIF/GPS); the server accepts only image/jpeg up to 1.5 MB, one image, never retried. A privacy confirm dialog appears before every image. Never claim that anything was detected in an image.
+- All attachments are disabled when DEMO_ONLY is on.
+- Image data is never stored (not in localStorage, not on the server). Only the masked file text is kept with the chat in localStorage (for Regenerate).
+- Temporary chats are never written to localStorage. Rules, session timer and counters work as usual.
+- No streaming.
 
 ## Public demo mode (DEMO_ONLY)
 - `DEMO_ONLY=true` (server): `/api/chat` and `/api/nudge` always return the fallback / approved text and never call Gemini. Enforced on the server (`geminiConfig().demoOnly` in `lib/gemini.js` and in both routes).

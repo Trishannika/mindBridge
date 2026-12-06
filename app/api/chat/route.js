@@ -1,6 +1,10 @@
 // app/api/chat/route.js
-// POST { messages: [{ role: "user" | "bot", text }], lang } -> { reply } or fallback.
-// Server only. Never logs message text. See lib/gemini.js.
+// POST { messages: [{ role: "user" | "bot", text }], lang, attachment?, image? }
+//   -> { reply } or a fallback / blocked flag.
+// attachment: { name, text } (text max 4000 characters, sanitized again here)
+// image: { mimeType: "image/jpeg", data: base64 } (only if images are allowed,
+//        decoded max 1.5 MB, one image)
+// Server only. Never logs message text, file names, file content or image data.
 // DEMO_ONLY=true: always returns the fallback and never calls Gemini.
 
 import {
@@ -10,9 +14,13 @@ import {
   lastUserMessageIsSerious,
   validateChatBody,
 } from "../../../lib/gemini.js";
+import { hasSeriousPhrase } from "../../../lib/triggers.js";
+import { validateAttachment, validateImage } from "../../../lib/attachments.js";
+import { imagesAllowed } from "../../../lib/appConfig.js";
 import { clientKey, createRateLimiter } from "../../../lib/rateLimit.js";
 
 const allow = createRateLimiter({ limit: 20, windowMs: 60 * 1000 });
+const ALLOWED_KEYS = new Set(["messages", "lang", "attachment", "image"]);
 
 export async function POST(request) {
   if (geminiConfig().demoOnly) {
@@ -30,12 +38,27 @@ export async function POST(request) {
   }
 
   const input = validateChatBody(body);
-  if (!input.ok) {
+  if (!input.ok || Object.keys(body).some((k) => !ALLOWED_KEYS.has(k))) {
     return Response.json({ error: "invalid_input" }, { status: 400 });
   }
 
-  // Safety check on the server too: serious phrases are never sent to Gemini.
-  if (lastUserMessageIsSerious(input.messages)) {
+  let attachment = null;
+  if (body.attachment !== undefined && body.attachment !== null) {
+    const result = validateAttachment(body.attachment);
+    if (!result.ok) return Response.json({ error: "invalid_attachment" }, { status: 400 });
+    attachment = result.value;
+  }
+
+  let image = null;
+  if (body.image !== undefined && body.image !== null) {
+    const result = validateImage(body.image, imagesAllowed());
+    if (!result.ok) return Response.json({ error: "invalid_image" }, { status: 400 });
+    image = result.value;
+  }
+
+  // Safety check on the server too: serious phrases (in the message OR in the
+  // file text) are never sent to Gemini.
+  if (lastUserMessageIsSerious(input.messages) || (attachment && hasSeriousPhrase(attachment.text))) {
     return Response.json({ reply: null, blocked: true });
   }
 
@@ -43,10 +66,11 @@ export async function POST(request) {
     return Response.json({ reply: null, fallback: true });
   }
 
-  const raw = await callGemini({ messages: input.messages });
+  const raw = await callGemini({ messages: input.messages, attachment, image });
   const reply = filterReply(raw);
   if (reply === null) {
-    return Response.json({ reply: null, fallback: true });
+    // With an image, a failure is most often the model refusing image input.
+    return Response.json({ reply: null, fallback: true, ...(image ? { imageError: true } : {}) });
   }
   return Response.json({ reply });
 }

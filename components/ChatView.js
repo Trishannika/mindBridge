@@ -9,13 +9,14 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Composer from "./Composer.js";
-import Logo from "./Logo.js";
 import { BotMessage, TypingIndicator, UserMessage } from "./Message.js";
 import { UI } from "./uiText.js";
 import { actions, activeMessages, getState, useAppState } from "./appStore.js";
-import { blockedReply, fallbackReply, getNudgeWording, getReply } from "../lib/chatProvider.js";
+import { blockedReply, fallbackReply, getNudgeWording, getReply, imageErrorReply } from "../lib/chatProvider.js";
+import { toast } from "./toast.js";
+import { useAppConfig } from "./useAppConfig.js";
 import { sanitize } from "../lib/sanitizer.js";
-import { ArrowDown, ArrowRight, CirclePlay } from "lucide-react";
+import { ArrowDown, ArrowRight } from "lucide-react";
 import { recordShown } from "../lib/rules.js";
 import { planTurn } from "../lib/chatTurn.js";
 
@@ -39,15 +40,51 @@ function newId() {
   return `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
+// The request in flight (one at a time). Stop aborts it.
+let activeController = null;
+
+export function stopActiveRequest() {
+  activeController?.abort();
+}
+
+async function askProvider(forProvider, lang, options) {
+  const controller = new AbortController();
+  activeController = controller;
+  try {
+    const reply = await getReply(forProvider, lang, { ...options, signal: controller.signal });
+    const fallback = reply === fallbackReply(lang) || reply === imageErrorReply(lang);
+    return { reply, fallback, stopped: false };
+  } catch (err) {
+    if (err?.name === "AbortError") {
+      toast("stopped");
+      return { reply: "", fallback: false, stopped: true };
+    }
+    return { reply: fallbackReply(lang), fallback: true, stopped: false };
+  } finally {
+    if (activeController === controller) activeController = null;
+  }
+}
+
+/** Only recent, sanitized, non-blocked messages may go to the provider. */
+function providerWindow(list) {
+  return list
+    .filter((m) => !m.blockGemini && !m.stopped && String(m.text ?? "").trim() !== "")
+    .slice(-PROVIDER_WINDOW)
+    .map((m) => ({ role: m.role, text: sanitize(m.text) }));
+}
+
 /**
  * Runs the rules, stores the user message, asks the provider, stores the reply
  * (with at most one nudge) and updates the session counters.
  * Kept outside the component: it runs only from event handlers.
+ * @param {{ text: string, attachment: {name: string, size: number, text: string} | null,
+ *   rawAttachmentText: string, image: {data: string} | null }} input
  */
-async function sendMessage(text, setPendingChatId) {
+async function sendMessage({ text, attachment = null, rawAttachmentText = "", image = null }, setPendingChatId) {
   const st = getState(); // fresh values, not a stale render
   const at = Date.now();
   // Rules run on every message (lib/chatTurn.js -> lib/rules.js). Gemini never decides.
+  // The raw file text is checked here too (serious phrase / personal info); it is not stored.
   const { nudge, blockGemini, nextLowMoodCount } = planTurn({
     text,
     now: at,
@@ -56,13 +93,18 @@ async function sendMessage(text, setPendingChatId) {
     nudgeHistory: st.nudgeHistory,
     fakeHour: st.fakeHour,
     fakeSession: st.fakeSession,
+    attachmentText: rawAttachmentText,
   });
 
   const userMsg = {
     id: newId(),
     role: "user",
     text,
+    at,
     blockGemini,
+    // Only the masked file text is kept (for Regenerate). Image data is never stored.
+    ...(attachment ? { attachment: { name: attachment.name, size: attachment.size, text: attachment.text } } : {}),
+    ...(image ? { hasImage: true } : {}),
   };
   let withUser = [];
   const chatId = actions.updateMessages(st.activeChatId, (list) => {
@@ -71,34 +113,23 @@ async function sendMessage(text, setPendingChatId) {
   });
   setPendingChatId(chatId);
 
-  // Only recent, sanitized, non-blocked messages may go to the provider.
-  const forProvider = withUser
-    .filter((m) => !m.blockGemini)
-    .slice(-PROVIDER_WINDOW)
-    .map((m) => ({ role: m.role, text: sanitize(m.text) }));
-
-  // Messages the rules block (serious phrases) never leave the browser.
+  // Messages the rules block (serious phrases, also in a file) never leave the browser.
   const lang = st.lang;
-  let reply;
-  let fallback = false;
-  if (userMsg.blockGemini) {
-    reply = blockedReply(lang);
-  } else {
-    try {
-      reply = await getReply(forProvider, lang);
-    } catch {
-      reply = fallbackReply(lang);
-    }
-    // getReply returns the friendly fallback line when Gemini did not answer.
-    fallback = reply === fallbackReply(lang);
-  }
+  const result = userMsg.blockGemini
+    ? { reply: blockedReply(lang), fallback: false, stopped: false }
+    : await askProvider(providerWindow(withUser), lang, {
+        attachment: attachment ? { name: attachment.name, text: attachment.text } : null,
+        image,
+      });
 
   // The nudge waits (max 3 s) for optional wording from /api/nudge, then shows.
   const botMsg = {
     id: newId(),
     role: "bot",
-    text: reply,
-    ...(fallback ? { fallback: true } : {}),
+    text: result.reply,
+    at: Date.now(),
+    ...(result.fallback ? { fallback: true } : {}),
+    ...(result.stopped ? { stopped: true } : {}),
     nudge: nudge ? { id: nudge.id, choice: null, pending: true } : null,
   };
   actions.updateMessages(chatId, (list) => [...list, botMsg]);
@@ -131,6 +162,45 @@ async function sendMessage(text, setPendingChatId) {
   }
 }
 
+/** True if the bot message is the last one and its question may be asked again. */
+function canRegenerate(messages, botId) {
+  const idx = messages.findIndex((m) => m.id === botId);
+  if (idx !== messages.length - 1 || idx < 1) return false;
+  const user = messages[idx - 1];
+  return user.role === "user" && !user.blockGemini && !user.hasImage;
+}
+
+/**
+ * Asks again for the LAST bot reply (uses one request). Rules are not run
+ * again (no new user message), and the nudge card stays as it was.
+ */
+async function regenerate(chatId, botId, setPendingChatId) {
+  const st = getState();
+  const chat = st.chats.find((c) => c.id === chatId);
+  if (!chat || !canRegenerate(chat.messages, botId)) return;
+  const idx = chat.messages.findIndex((m) => m.id === botId);
+  const user = chat.messages[idx - 1];
+  setPendingChatId(chatId);
+  const result = await askProvider(providerWindow(chat.messages.slice(0, idx)), st.lang, {
+    attachment: user.attachment ? { name: user.attachment.name, text: user.attachment.text } : null,
+  });
+  actions.updateMessages(
+    chatId,
+    (list) =>
+      list.map((m) => {
+        if (m.id !== botId) return m;
+        const next = { ...m, text: result.reply, at: Date.now() };
+        delete next.fallback;
+        delete next.stopped;
+        if (result.fallback) next.fallback = true;
+        if (result.stopped) next.stopped = true;
+        return next;
+      }),
+    { moveToTop: false },
+  );
+  setPendingChatId(null);
+}
+
 export default function ChatView() {
   const s = useAppState();
   const t = UI[s.lang];
@@ -149,6 +219,17 @@ export default function ChatView() {
     endRef.current?.scrollIntoView({ block: "end", behavior: scrollBehavior() });
   }, [messages.length, typing, s.activeChatId, lastNudgePending]);
 
+  // The input moves from the centre to the bottom after the first message:
+  // keep keyboard focus in it (only after a send, never on page load).
+  const empty = messages.length === 0 && !typing;
+  const refocus = useRef(false);
+  useEffect(() => {
+    if (refocus.current && !empty) {
+      refocus.current = false;
+      document.getElementById("chat-input")?.focus({ preventScroll: true });
+    }
+  }, [empty]);
+
   function handleScroll() {
     const el = scrollRef.current;
     if (!el) return;
@@ -159,9 +240,18 @@ export default function ChatView() {
     endRef.current?.scrollIntoView({ block: "end", behavior: scrollBehavior() });
   }
 
-  async function handleSend(text) {
-    if (DEMO_ONLY || pendingChatId !== null) return;
-    await sendMessage(text, setPendingChatId);
+  const config = useAppConfig();
+  const demoOnly = DEMO_ONLY || config?.demoOnly === true;
+
+  async function handleSend(input) {
+    if (demoOnly || pendingChatId !== null) return;
+    if (empty) refocus.current = true;
+    await sendMessage(typeof input === "string" ? { text: input } : input, setPendingChatId);
+  }
+
+  async function handleRegenerate(botId) {
+    if (demoOnly || pendingChatId !== null || !s.activeChatId) return;
+    await regenerate(s.activeChatId, botId, setPendingChatId);
   }
 
   function handleChoice(messageId, choice) {
@@ -179,103 +269,138 @@ export default function ChatView() {
     return <main className="flex-1" aria-busy="true" />;
   }
 
-  const empty = messages.length === 0 && !typing;
+  const composer = demoOnly ? (
+    <div className="flex flex-col items-center gap-3 rounded-input border border-line bg-surface p-3 text-center shadow-input sm:flex-row sm:justify-between sm:pl-5 sm:text-left">
+      <p className="text-item text-fg">{t.demoOnlyNote}</p>
+      <Link
+        href="/demo"
+        className="inline-flex h-8 shrink-0 items-center rounded-full bg-[#4f46e5] px-3.5 text-label font-medium text-white hover:bg-[#4338ca]"
+      >
+        {t.demoOnlyButton}
+      </Link>
+    </div>
+  ) : (
+    <Composer
+      onSend={handleSend}
+      onStop={stopActiveRequest}
+      pending={pendingChatId !== null}
+      t={t}
+      lang={s.lang}
+      config={config}
+    />
+  );
+
+  const temporaryNote = s.temporaryMode && !demoOnly && (
+    <p className="mb-2 text-center text-caption text-muted">{t.temporaryHint}</p>
+  );
+
+  const safetyLine = (
+    <p className="mt-2 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-center text-caption text-muted">
+      {config && (
+        <span className="rounded-full border border-line px-2 leading-5 tabular-nums">{config.modelLabel}</span>
+      )}
+      <span>{t.note}</span>
+    </p>
+  );
+
+  // Empty chat: greeting, the input centred under it, suggestion pills,
+  // and a faint link to the persona demo. After the first message the input
+  // moves to the bottom.
+  if (empty) {
+    return (
+      <main className="relative flex min-h-0 flex-1 flex-col overflow-y-auto">
+        <div className="relative mx-auto flex w-full max-w-[720px] flex-1 flex-col justify-center px-4 pb-[8vh] pt-6">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute left-1/2 top-[40%] h-[420px] w-[640px] max-w-full -translate-x-1/2 -translate-y-1/2 opacity-60 dark:opacity-100"
+            style={{
+              background:
+                "radial-gradient(closest-side, rgb(79 70 229 / 0.09), rgb(14 165 233 / 0.05) 55%, rgb(14 165 233 / 0) 100%)",
+            }}
+          />
+          <h1 className="text-accent-gradient relative mb-7 text-center text-hero font-semibold tracking-[-0.02em]">
+            {t.greeting}
+          </h1>
+          <div className="relative">
+            {temporaryNote}
+            {composer}
+            {safetyLine}
+          </div>
+          <ul className="relative mt-6 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:justify-center">
+            {t.examples.map((example) => (
+              <li key={example}>
+                <button
+                  type="button"
+                  onClick={() => handleSend(example)}
+                  disabled={demoOnly}
+                  className="w-full rounded-card border border-line bg-surface px-3.5 py-2 text-left text-label text-fg/80 transition-colors hover:bg-subtle hover:text-fg disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto sm:rounded-full sm:py-1.5 sm:text-center"
+                >
+                  {example}
+                </button>
+              </li>
+            ))}
+          </ul>
+          {/* Link to the separate persona demo. Persona text never enters this chat. */}
+          <p className="relative mt-6 text-center">
+            <Link
+              href="/demo"
+              className="inline-flex items-center gap-1 text-label text-muted underline-offset-4 hover:text-fg hover:underline"
+            >
+              {t.personaCardTitle}
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+            </Link>
+          </p>
+        </div>
+      </main>
+    );
+  }
 
   return (
     <main className="relative flex min-h-0 flex-1 flex-col">
       <div ref={scrollRef} onScroll={handleScroll} className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto w-full max-w-[720px] px-4 sm:px-6">
-          {empty ? (
-            <section className="relative flex min-h-[60vh] flex-col items-center justify-center gap-6 py-10 text-center">
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute left-1/2 top-1/2 h-72 w-72 -translate-x-1/2 -translate-y-[70%] rounded-full opacity-[0.14] blur-3xl dark:opacity-20"
-                style={{ background: "radial-gradient(circle, #4f46e5 0%, #0ea5a4 55%, transparent 75%)" }}
-              />
-              <Logo className="relative h-11 w-11" />
-              <div className="relative">
-                <h1 className="text-accent-gradient text-hero font-semibold tracking-tight">{t.greeting}</h1>
-                <p className="mt-2 text-item text-muted">{t.greetingSub}</p>
-              </div>
-              <ul className="relative grid w-full gap-2.5 sm:grid-cols-2">
-                {t.examples.map((example) => (
-                  <li key={example}>
-                    <button
-                      type="button"
-                      onClick={() => handleSend(example)}
-                      disabled={DEMO_ONLY}
-                      className="h-full w-full rounded-card border border-line bg-surface px-3.5 py-3 text-left text-item leading-snug text-fg shadow-sm transition-colors hover:border-accent/50 hover:bg-hover disabled:cursor-not-allowed disabled:opacity-60"
-                    >
-                      {example}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-              {/* Link to the separate persona demo. Persona text never enters this chat. */}
-              <Link
-                href="/demo"
-                className="relative flex w-full items-center gap-3 rounded-card border border-dashed border-line px-3.5 py-3 text-left text-item hover:border-accent/50 hover:bg-hover"
-              >
-                <CirclePlay className="h-5 w-5 shrink-0 text-accent" aria-hidden />
-                <span className="min-w-0 flex-1">
-                  <span className="block font-medium">{t.personaCardTitle}</span>
-                  <span className="block text-caption text-muted">{t.personaCardText}</span>
-                </span>
-                <ArrowRight className="h-4 w-4 shrink-0 text-muted" aria-hidden />
-              </Link>
-            </section>
-          ) : (
-            <>
-              <h1 className="sr-only">{t.appName}</h1>
-              <ul className="flex flex-col gap-6 py-6" aria-live="polite">
-                {messages.map((m) =>
-                  m.role === "user" ? (
-                    <UserMessage key={m.id} message={m} t={t} />
-                  ) : (
-                    <BotMessage
-                      key={m.id}
-                      message={m}
-                      lang={s.lang}
-                      t={t}
-                      onChoice={(choice) => handleChoice(m.id, choice)}
-                    />
-                  ),
-                )}
-                {typing && <TypingIndicator t={t} />}
-              </ul>
-            </>
-          )}
+        <div className="mx-auto w-full max-w-[720px] px-4">
+          <h1 className="sr-only">{t.appName}</h1>
+          <ul className="flex flex-col gap-6 pb-8 pt-4" aria-live="polite">
+            {messages.map((m) =>
+              m.role === "user" ? (
+                <UserMessage key={m.id} message={m} t={t} lang={s.lang} />
+              ) : (
+                <BotMessage
+                  key={m.id}
+                  message={m}
+                  lang={s.lang}
+                  t={t}
+                  onChoice={(choice) => handleChoice(m.id, choice)}
+                  onRegenerate={
+                    !demoOnly && pendingChatId === null && canRegenerate(messages, m.id)
+                      ? () => handleRegenerate(m.id)
+                      : undefined
+                  }
+                />
+              ),
+            )}
+            {typing && <TypingIndicator t={t} />}
+          </ul>
           <div ref={endRef} />
         </div>
       </div>
 
-      <div className="relative mx-auto w-full max-w-[720px] px-4 pb-3 sm:px-6">
+      <div className="relative mx-auto w-full max-w-[720px] px-4 pb-3">
         {/* Soft fade above the input. */}
         <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 -top-6 h-6 bg-gradient-to-t from-app to-transparent" />
-        {!atBottom && !empty && (
+        {!atBottom && (
           <button
             type="button"
             onClick={scrollToBottom}
             aria-label={t.scrollToBottom}
-            className="absolute -top-12 left-1/2 inline-flex h-8 w-8 -translate-x-1/2 items-center justify-center rounded-full border border-line bg-surface text-muted shadow-md hover:text-fg"
+            className="absolute -top-12 left-1/2 inline-flex h-8 w-8 -translate-x-1/2 items-center justify-center rounded-full border border-line bg-surface text-muted shadow-input hover:text-fg"
           >
             <ArrowDown className="h-4 w-4" aria-hidden />
           </button>
         )}
-        {DEMO_ONLY ? (
-          <div className="flex flex-col items-center gap-3 rounded-bubble border border-line bg-surface p-3 text-center shadow-sm sm:flex-row sm:justify-between sm:pl-4 sm:text-left">
-            <p className="text-item text-fg">{t.demoOnlyNote}</p>
-            <Link
-              href="/demo"
-              className="inline-flex h-8 shrink-0 items-center rounded-control bg-[#4f46e5] px-3 text-item font-medium text-white hover:bg-[#4338ca]"
-            >
-              {t.demoOnlyButton}
-            </Link>
-          </div>
-        ) : (
-          <Composer onSend={handleSend} disabled={pendingChatId !== null} t={t} />
-        )}
-        <p className="mt-2 text-center text-caption text-muted">{t.note}</p>
+        {temporaryNote}
+        {composer}
+        {safetyLine}
       </div>
     </main>
   );

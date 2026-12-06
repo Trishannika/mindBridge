@@ -13,20 +13,20 @@ import { useCopy } from "./useCopy.js";
 function CodeBlock({ language, code, labels }) {
   const { copied, copy } = useCopy();
   return (
-    <div className="my-3 overflow-hidden rounded-card border border-line bg-code text-code-fg">
-      <div className="flex h-8 items-center justify-between border-b border-white/10 px-3 text-caption text-white/70">
-        <span>{language || labels.code}</span>
+    <div className="my-4 overflow-hidden rounded-card border border-line bg-code text-code-fg">
+      <div className="flex h-9 items-center justify-between border-b border-line pl-4 pr-2 text-caption text-muted">
+        <span className="font-mono">{language || labels.code}</span>
         <button
           type="button"
           onClick={() => copy(code)}
           aria-label={copied ? labels.copied : labels.copyCode}
-          className="inline-flex h-6 items-center gap-1 rounded-control px-1.5 text-caption text-white/80 hover:bg-white/10 hover:text-white"
+          className="inline-flex h-7 items-center gap-1.5 rounded-control px-2 text-caption font-medium text-muted hover:bg-subtle hover:text-fg"
         >
           {copied ? <Check className="h-3.5 w-3.5" aria-hidden /> : <Copy className="h-3.5 w-3.5" aria-hidden />}
           <span>{copied ? labels.copied : labels.copy}</span>
         </button>
       </div>
-      <pre className="overflow-x-auto p-3 text-[13px] leading-relaxed">
+      <pre className="overflow-x-auto px-4 py-3 font-mono text-[13px] leading-[1.6]">
         <code>{code}</code>
       </pre>
     </div>
@@ -43,29 +43,30 @@ function clean(props) {
 function buildComponents(labels) {
   return {
     p: (props) => <p className="my-3 first:mt-0 last:mb-0" {...clean(props)} />,
+    em: (props) => <em className="italic" {...clean(props)} />,
     a: (props) => (
       <a {...clean(props)} target="_blank" rel="noopener noreferrer" className="font-medium text-accent underline underline-offset-2" />
     ),
     strong: (props) => <strong className="font-semibold" {...clean(props)} />,
-    ul: (props) => <ul className="my-3 list-disc space-y-1 pl-5" {...clean(props)} />,
-    ol: (props) => <ol className="my-3 list-decimal space-y-1 pl-5" {...clean(props)} />,
+    ul: (props) => <ul className="my-3 list-disc space-y-1.5 pl-5 marker:text-muted" {...clean(props)} />,
+    ol: (props) => <ol className="my-3 list-decimal space-y-1.5 pl-5 marker:text-muted" {...clean(props)} />,
     li: (props) => <li className="pl-1" {...clean(props)} />,
-    h1: (props) => <h3 className="mb-2 mt-4 text-[16px] font-semibold first:mt-0" {...clean(props)} />,
-    h2: (props) => <h3 className="mb-2 mt-4 text-[16px] font-semibold first:mt-0" {...clean(props)} />,
-    h3: (props) => <h4 className="mb-1.5 mt-3 text-body font-semibold first:mt-0" {...clean(props)} />,
-    h4: (props) => <h4 className="mb-1.5 mt-3 text-body font-semibold first:mt-0" {...clean(props)} />,
+    h1: (props) => <h3 className="mb-2 mt-5 text-heading font-semibold first:mt-0" {...clean(props)} />,
+    h2: (props) => <h3 className="mb-2 mt-5 text-heading font-semibold first:mt-0" {...clean(props)} />,
+    h3: (props) => <h4 className="mb-1.5 mt-4 text-heading font-semibold first:mt-0" {...clean(props)} />,
+    h4: (props) => <h4 className="mb-1.5 mt-4 text-body font-semibold first:mt-0" {...clean(props)} />,
     blockquote: (props) => <blockquote className="my-3 border-l-2 border-line pl-3 text-muted" {...clean(props)} />,
-    hr: () => <hr className="my-4 border-line" />,
+    hr: () => <hr className="my-5 border-line" />,
     table: (props) => (
-      <div className="my-3 overflow-x-auto rounded-card border border-line">
-        <table className="w-full border-collapse text-item" {...clean(props)} />
+      <div className="my-4 overflow-x-auto">
+        <table className="w-full border-collapse text-item tabular-nums" {...clean(props)} />
       </div>
     ),
-    thead: (props) => <thead className="bg-hover" {...clean(props)} />,
-    th: (props) => <th className="border-b border-line px-3 py-2 text-left font-semibold" {...clean(props)} />,
-    td: (props) => <td className="border-b border-line px-3 py-2 align-top" {...clean(props)} />,
+    th: (props) => <th className="border-b border-line px-3 py-2 text-left font-medium text-muted first:pl-0" {...clean(props)} />,
+    td: (props) => <td className="border-b border-line px-3 py-2 align-top first:pl-0" {...clean(props)} />,
+    // Inline code (block code is rendered by `pre` -> CodeBlock).
     code: ({ className, ...props }) => (
-      <code className={`rounded bg-hover px-1 py-0.5 font-mono text-[13px] ${className ?? ""}`} {...clean(props)} />
+      <code className={`rounded-[4px] bg-subtle px-1.5 py-0.5 font-mono text-[0.875em] ${className ?? ""}`} {...clean(props)} />
     ),
     pre: ({ children }) => {
       const props = children?.props ?? {};
