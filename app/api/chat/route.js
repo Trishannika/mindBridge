@@ -1,6 +1,7 @@
 // app/api/chat/route.js
 // POST { messages: [{ role: "user" | "bot", text }], lang } -> { reply } or fallback.
 // Server only. Never logs message text. See lib/gemini.js.
+// DEMO_ONLY=true: always returns the fallback and never calls Gemini.
 
 import {
   callGemini,
@@ -14,6 +15,9 @@ import { clientKey, createRateLimiter } from "../../../lib/rateLimit.js";
 const allow = createRateLimiter({ limit: 20, windowMs: 60 * 1000 });
 
 export async function POST(request) {
+  if (geminiConfig().demoOnly) {
+    return Response.json({ reply: null, fallback: true, demoOnly: true });
+  }
   if (!allow(clientKey(request))) {
     return Response.json({ reply: null, fallback: true }, { status: 429 });
   }

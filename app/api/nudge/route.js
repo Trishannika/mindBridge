@@ -3,6 +3,7 @@
 // Receives NO chat text. Gemini may only lightly reword the approved text from
 // data/nudgeTexts.js. On any problem the approved text is returned unchanged.
 // Turn rewording off with GEMINI_REWORD_NUDGES=false.
+// DEMO_ONLY=true: always returns the approved text and never calls Gemini.
 
 import { nudgeTexts } from "../../../data/nudgeTexts.js";
 import { geminiConfig, rewordNudge } from "../../../lib/gemini.js";
@@ -27,7 +28,7 @@ export async function POST(request) {
   const approvedText = nudgeTexts[triggerId][lang];
 
   const config = geminiConfig();
-  if (!config.enabled || !config.rewordNudges || !allow(clientKey(request))) {
+  if (config.demoOnly || !config.enabled || !config.rewordNudges || !allow(clientKey(request))) {
     return Response.json({ text: approvedText, reworded: false });
   }
 

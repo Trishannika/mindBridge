@@ -71,8 +71,31 @@
 - The Insights page always shows a banner saying which dataset is shown; the synthetic one says it is fictional, not real students, not real results.
 - No real student text goes to Gemini.
 
+## Two modes
+- **Real chat** (local or authorised use): "/" is a normal study chat answered by Gemini. Rules run silently on every user message (`lib/chatTurn.js` -> `lib/rules.js`) and the nudge card appears below the bot reply. Gemini never decides the nudge.
+- **Public demo** (`DEMO_ONLY=true` + `NEXT_PUBLIC_DEMO_ONLY=true`): Gemini is never called; typing on "/" is disabled; visitors use `/demo`.
+- Real student text must NOT be sent to Gemini in any public deployment. Every public link runs with `DEMO_ONLY=true`.
+- Persona text (`data/personas.js`) is used only on `/demo`, never in the real chat.
+- Main UI wording: no "demo" except on `/demo`, the "Persona demo" link, DEMO_ONLY notices, and the Insights "Demo data" dataset label (fictional data must stay labelled).
+- Keep these safety lines: the muted line under the input ("MindBridge can make mistakes. It is not a medical or counselling service. Please do not enter personal information.", BN + EN) and the full disclaimer on the Privacy page. The Support link stays in the sidebar.
+- Gemini fallback line: "I could not answer just now. Please try again in a moment." (`lib/chatProvider.js`).
+
+## Public demo mode (DEMO_ONLY)
+- `DEMO_ONLY=true` (server): `/api/chat` and `/api/nudge` always return the fallback / approved text and never call Gemini. Enforced on the server (`geminiConfig().demoOnly` in `lib/gemini.js` and in both routes).
+- `NEXT_PUBLIC_DEMO_ONLY=true` (browser, not a secret, inlined at build time): the chat input on "/" is disabled with a note and a button to `/demo`. Set both to the same value.
+- The statistics switch stays available in demo mode.
+
+## Demo page
+- Personas live only in `data/personas.js`, all labelled "Fictional persona, not a real student". No self-harm content.
+- The nudge for each step comes from the real `evaluate()` (`lib/demo.js` runs `lib/rules.js`). Never hard-code a nudge. `lib/demo.test.mjs` checks every step's `expectedTrigger` in BN and EN.
+- Demo bot replies are scripted and never call Gemini. Demo nudge events are sent only if the statistics switch is on.
+
 ## Support page
 - Only helplines the project owner has verified.
+- Helplines live only in `data/helplines.js` and are shown through `helplineView()` (`lib/helplines.js`). Entries without a number show "Details to be added by the research team."
+- Wording: "Checked against the organisation's own page on <date>". Never say "certified".
+- Do not list Shastho Batayon 16263 or NIMH.
+- TODO: re-verify Moner Jotno (source: UNB news report, November 2024) before final submission.
 - The UAP DSW number, hours, and room stay EMPTY until the project owner provides them.
 - Never invent a phone number.
 

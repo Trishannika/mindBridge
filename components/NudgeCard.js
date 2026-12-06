@@ -11,7 +11,7 @@ import Link from "next/link";
 import { nudgeTexts } from "../data/nudgeTexts.js";
 import { logNudgeEvent } from "../lib/localStore.js";
 import { logNudgeEvent as shareNudgeEvent, logNudgeShownOnce } from "../lib/telemetry.js";
-import { BulbIcon, LinkIcon } from "./icons.js";
+import { ArrowRight, Lightbulb } from "lucide-react";
 
 const LABELS = {
   en: { thanks: "Thanks", notNow: "Not now", why: "Why did I see this?", open: "Open support page" },
@@ -46,34 +46,32 @@ export default function NudgeCard({ messageId, triggerId, lang, choice, onChoice
   }
 
   const pill =
-    "rounded-full border border-teal-300 bg-white px-3 py-1 text-sm font-medium text-teal-900 transition-colors hover:bg-teal-100 dark:border-teal-700 dark:bg-zinc-900 dark:text-teal-100 dark:hover:bg-teal-900/60";
+    "inline-flex h-7 items-center rounded-full border border-line bg-surface px-3 text-caption font-medium text-fg transition-colors hover:border-accent hover:text-accent";
 
   return (
     <aside
       aria-label={lang === "bn" ? "পরামর্শ" : "Nudge"}
-      className="mt-3 rounded-2xl border border-teal-200 bg-teal-50/70 p-4 text-teal-950 dark:border-teal-800 dark:bg-teal-950/40 dark:text-teal-50"
+      className="mt-3 rounded-card border border-line border-l-[3px] border-l-accent bg-accent-soft/60 px-3.5 py-3 text-item"
     >
-      <div className="flex gap-3">
-        <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-teal-100 text-teal-800 dark:bg-teal-900 dark:text-teal-200">
-          <BulbIcon className="h-4 w-4" />
-        </span>
+      <div className="flex gap-2.5">
+        <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-accent" aria-hidden />
         <div className="min-w-0 flex-1">
           <p className="leading-relaxed">{text ?? entry[lang] ?? entry.en}</p>
           {entry.link && (
             <Link
               href={entry.link}
-              className="mt-1 inline-flex items-center gap-1 font-medium text-teal-800 underline underline-offset-2 dark:text-teal-300"
+              className="mt-1 inline-flex items-center gap-1 rounded-control font-medium text-accent underline underline-offset-2"
             >
               {t.open}
-              <LinkIcon className="h-4 w-4" />
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden />
             </Link>
           )}
           {showWhy && (
-            <p id={whyId} className="mt-2 border-l-2 border-teal-300 pl-3 text-sm text-teal-900/90 dark:border-teal-700 dark:text-teal-100/90">
+            <p id={whyId} className="mt-2 border-l-2 border-line pl-3 text-caption leading-relaxed text-muted">
               {entry.why[lang] ?? entry.why.en}
             </p>
           )}
-          <div className="mt-3 flex flex-wrap gap-2">
+          <div className="mt-2.5 flex flex-wrap gap-1.5">
             <button type="button" onClick={() => choose("thanks")} className={pill}>
               {t.thanks}
             </button>

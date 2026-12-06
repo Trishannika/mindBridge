@@ -16,7 +16,7 @@ const bengali = Noto_Sans_Bengali({
 
 export const metadata = {
   title: "MindBridge Companion",
-  description: "Design demonstration of a rule-based nudge companion. Not a clinical tool.",
+  description: "MindBridge Companion: a study helper with gentle, rule-based nudges. Not a medical or counselling service.",
 };
 
 // Sets the saved theme and language before first paint (no flash).

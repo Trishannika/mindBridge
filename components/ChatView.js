@@ -7,27 +7,36 @@
 // State lives in components/appStore.js (localStorage + sessionStorage).
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import Composer from "./Composer.js";
 import Logo from "./Logo.js";
 import { BotMessage, TypingIndicator, UserMessage } from "./Message.js";
 import { UI } from "./uiText.js";
 import { actions, activeMessages, getState, useAppState } from "./appStore.js";
-import { blockedReply, demoReply, getNudgeWording, getReply } from "../lib/chatProvider.js";
+import { blockedReply, fallbackReply, getNudgeWording, getReply } from "../lib/chatProvider.js";
 import { sanitize } from "../lib/sanitizer.js";
-import { isLowMoodMessage } from "../lib/triggers.js";
-import { evaluate, recordShown } from "../lib/rules.js";
+import { ArrowDown, ArrowRight, CirclePlay } from "lucide-react";
+import { recordShown } from "../lib/rules.js";
+import { planTurn } from "../lib/chatTurn.js";
 
 // Phase 3: at most this many recent, sanitized messages go to the provider.
 const PROVIDER_WINDOW = 10;
 
-function newId() {
-  return `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+// Public demo mode (NEXT_PUBLIC_DEMO_ONLY, not a secret): the chat input is
+// disabled and visitors are sent to the persona demo (/demo). The server enforces the
+// same rule with DEMO_ONLY (Gemini is never called).
+const DEMO_ONLY = process.env.NEXT_PUBLIC_DEMO_ONLY === "true";
+
+function scrollBehavior() {
+  try {
+    return window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+  } catch {
+    return "auto";
+  }
 }
 
-function parseOptionalNumber(value) {
-  if (value === "") return null;
-  const n = Number(value);
-  return Number.isFinite(n) ? n : null;
+function newId() {
+  return `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
 /**
@@ -38,22 +47,22 @@ function parseOptionalNumber(value) {
 async function sendMessage(text, setPendingChatId) {
   const st = getState(); // fresh values, not a stale render
   const at = Date.now();
-  const count = st.lowMoodCount + (isLowMoodMessage(text) ? 1 : 0);
-  const ctx = {
-    message: text,
-    hour: parseOptionalNumber(st.fakeHour) ?? new Date(at).getHours(),
-    sessionMinutes:
-      parseOptionalNumber(st.fakeSession) ?? Math.floor((at - st.sessionStart) / 60000),
-    lowMoodCount: count,
+  // Rules run on every message (lib/chatTurn.js -> lib/rules.js). Gemini never decides.
+  const { nudge, blockGemini, nextLowMoodCount } = planTurn({
+    text,
     now: at,
-  };
-  const nudge = evaluate(ctx, st.nudgeHistory);
+    sessionStart: st.sessionStart,
+    lowMoodCount: st.lowMoodCount,
+    nudgeHistory: st.nudgeHistory,
+    fakeHour: st.fakeHour,
+    fakeSession: st.fakeSession,
+  });
 
   const userMsg = {
     id: newId(),
     role: "user",
     text,
-    blockGemini: nudge?.blockGemini === true,
+    blockGemini,
   };
   let withUser = [];
   const chatId = actions.updateMessages(st.activeChatId, (list) => {
@@ -78,10 +87,10 @@ async function sendMessage(text, setPendingChatId) {
     try {
       reply = await getReply(forProvider, lang);
     } catch {
-      reply = demoReply(lang);
+      reply = fallbackReply(lang);
     }
-    // getReply returns the fixed demo reply when Gemini did not answer.
-    fallback = reply === demoReply(lang);
+    // getReply returns the friendly fallback line when Gemini did not answer.
+    fallback = reply === fallbackReply(lang);
   }
 
   // The nudge waits (max 3 s) for optional wording from /api/nudge, then shows.
@@ -96,8 +105,8 @@ async function sendMessage(text, setPendingChatId) {
 
   const latest = getState();
   const history = nudge ? recordShown(latest.nudgeHistory, nudge.id, at) : latest.nudgeHistory;
-  // After the support nudge is shown, the low-mood count starts again.
-  actions.setCounters(nudge?.id === "support" ? 0 : count, history);
+  // After the support nudge is shown, the low-mood count starts again (planTurn).
+  actions.setCounters(nextLowMoodCount, history);
   setPendingChatId(null);
 
   if (nudge) {
@@ -127,18 +136,31 @@ export default function ChatView() {
   const t = UI[s.lang];
   const messages = activeMessages(s);
   const [pendingChatId, setPendingChatId] = useState(null);
+  const [atBottom, setAtBottom] = useState(true);
+  const scrollRef = useRef(null);
   const endRef = useRef(null);
 
   const typing = pendingChatId !== null && pendingChatId === s.activeChatId;
 
   const lastNudgePending = messages.at(-1)?.nudge?.pending === true;
 
+  // Auto-scroll to the newest message (instant when reduced motion is on).
   useEffect(() => {
-    endRef.current?.scrollIntoView({ block: "end", behavior: "smooth" });
+    endRef.current?.scrollIntoView({ block: "end", behavior: scrollBehavior() });
   }, [messages.length, typing, s.activeChatId, lastNudgePending]);
 
+  function handleScroll() {
+    const el = scrollRef.current;
+    if (!el) return;
+    setAtBottom(el.scrollHeight - el.scrollTop - el.clientHeight < 80);
+  }
+
+  function scrollToBottom() {
+    endRef.current?.scrollIntoView({ block: "end", behavior: scrollBehavior() });
+  }
+
   async function handleSend(text) {
-    if (pendingChatId !== null) return;
+    if (DEMO_ONLY || pendingChatId !== null) return;
     await sendMessage(text, setPendingChatId);
   }
 
@@ -160,34 +182,52 @@ export default function ChatView() {
   const empty = messages.length === 0 && !typing;
 
   return (
-    <main className="flex min-h-0 flex-1 flex-col">
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto w-full max-w-3xl px-4 sm:px-6">
+    <main className="relative flex min-h-0 flex-1 flex-col">
+      <div ref={scrollRef} onScroll={handleScroll} className="min-h-0 flex-1 overflow-y-auto">
+        <div className="mx-auto w-full max-w-[720px] px-4 sm:px-6">
           {empty ? (
-            <section className="flex min-h-[55vh] flex-col items-center justify-center gap-6 py-10 text-center">
-              <Logo className="h-12 w-12" />
-              <div>
-                <h1 className="text-2xl font-semibold sm:text-3xl">{t.greeting}</h1>
-                <p className="mt-2 text-zinc-600 dark:text-zinc-400">{t.greetingSub}</p>
+            <section className="relative flex min-h-[60vh] flex-col items-center justify-center gap-6 py-10 text-center">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute left-1/2 top-1/2 h-72 w-72 -translate-x-1/2 -translate-y-[70%] rounded-full opacity-[0.14] blur-3xl dark:opacity-20"
+                style={{ background: "radial-gradient(circle, #4f46e5 0%, #0ea5a4 55%, transparent 75%)" }}
+              />
+              <Logo className="relative h-11 w-11" />
+              <div className="relative">
+                <h1 className="text-accent-gradient text-hero font-semibold tracking-tight">{t.greeting}</h1>
+                <p className="mt-2 text-item text-muted">{t.greetingSub}</p>
               </div>
-              <ul className="grid w-full gap-3 sm:grid-cols-3">
+              <ul className="relative grid w-full gap-2.5 sm:grid-cols-2">
                 {t.examples.map((example) => (
                   <li key={example}>
                     <button
                       type="button"
                       onClick={() => handleSend(example)}
-                      className="h-full w-full rounded-2xl border border-zinc-200 bg-white p-4 text-left text-sm leading-relaxed text-zinc-800 shadow-sm transition-colors hover:border-teal-400 hover:bg-teal-50/60 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:border-teal-600 dark:hover:bg-teal-950/40"
+                      disabled={DEMO_ONLY}
+                      className="h-full w-full rounded-card border border-line bg-surface px-3.5 py-3 text-left text-item leading-snug text-fg shadow-sm transition-colors hover:border-accent/50 hover:bg-hover disabled:cursor-not-allowed disabled:opacity-60"
                     >
                       {example}
                     </button>
                   </li>
                 ))}
               </ul>
+              {/* Link to the separate persona demo. Persona text never enters this chat. */}
+              <Link
+                href="/demo"
+                className="relative flex w-full items-center gap-3 rounded-card border border-dashed border-line px-3.5 py-3 text-left text-item hover:border-accent/50 hover:bg-hover"
+              >
+                <CirclePlay className="h-5 w-5 shrink-0 text-accent" aria-hidden />
+                <span className="min-w-0 flex-1">
+                  <span className="block font-medium">{t.personaCardTitle}</span>
+                  <span className="block text-caption text-muted">{t.personaCardText}</span>
+                </span>
+                <ArrowRight className="h-4 w-4 shrink-0 text-muted" aria-hidden />
+              </Link>
             </section>
           ) : (
             <>
               <h1 className="sr-only">{t.appName}</h1>
-              <ul className="flex flex-col gap-8 py-8" aria-live="polite">
+              <ul className="flex flex-col gap-6 py-6" aria-live="polite">
                 {messages.map((m) =>
                   m.role === "user" ? (
                     <UserMessage key={m.id} message={m} t={t} />
@@ -209,9 +249,33 @@ export default function ChatView() {
         </div>
       </div>
 
-      <div className="mx-auto w-full max-w-3xl px-4 pb-4 pt-2 sm:px-6">
-        <Composer onSend={handleSend} disabled={pendingChatId !== null} t={t} />
-        <p className="mt-2 text-center text-xs text-zinc-600 dark:text-zinc-400">{t.note}</p>
+      <div className="relative mx-auto w-full max-w-[720px] px-4 pb-3 sm:px-6">
+        {/* Soft fade above the input. */}
+        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 -top-6 h-6 bg-gradient-to-t from-app to-transparent" />
+        {!atBottom && !empty && (
+          <button
+            type="button"
+            onClick={scrollToBottom}
+            aria-label={t.scrollToBottom}
+            className="absolute -top-12 left-1/2 inline-flex h-8 w-8 -translate-x-1/2 items-center justify-center rounded-full border border-line bg-surface text-muted shadow-md hover:text-fg"
+          >
+            <ArrowDown className="h-4 w-4" aria-hidden />
+          </button>
+        )}
+        {DEMO_ONLY ? (
+          <div className="flex flex-col items-center gap-3 rounded-bubble border border-line bg-surface p-3 text-center shadow-sm sm:flex-row sm:justify-between sm:pl-4 sm:text-left">
+            <p className="text-item text-fg">{t.demoOnlyNote}</p>
+            <Link
+              href="/demo"
+              className="inline-flex h-8 shrink-0 items-center rounded-control bg-[#4f46e5] px-3 text-item font-medium text-white hover:bg-[#4338ca]"
+            >
+              {t.demoOnlyButton}
+            </Link>
+          </div>
+        ) : (
+          <Composer onSend={handleSend} disabled={pendingChatId !== null} t={t} />
+        )}
+        <p className="mt-2 text-center text-caption text-muted">{t.note}</p>
       </div>
     </main>
   );

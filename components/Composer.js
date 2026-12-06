@@ -1,13 +1,15 @@
 "use client";
 
 // components/Composer.js
-// Rounded, auto-growing textarea. Enter sends, Shift+Enter adds a new line.
+// One rounded container (the focus ring is on the container only), an
+// auto-growing textarea up to 6 lines, and a 32px gradient send button.
+// Enter sends, Shift+Enter adds a new line.
 // IME composition (e.g. Bangla keyboards) is respected: Enter while composing does not send.
 
 import { useRef, useState } from "react";
-import { SendIcon } from "./icons.js";
+import { ArrowUp } from "lucide-react";
 
-const MAX_HEIGHT = 200; // px
+const MAX_HEIGHT = 6 * 24; // 6 lines of 15px text at line-height 1.6
 
 export default function Composer({ onSend, disabled, t }) {
   const [value, setValue] = useState("");
@@ -43,7 +45,7 @@ export default function Composer({ onSend, disabled, t }) {
         e.preventDefault();
         submit();
       }}
-      className="flex items-end gap-2 rounded-3xl border border-zinc-300 bg-white p-2 pl-4 shadow-sm focus-within:border-teal-600 dark:border-zinc-700 dark:bg-zinc-900 dark:focus-within:border-teal-400"
+      className="flex items-end gap-2 rounded-bubble border border-line bg-surface py-2 pl-4 pr-2 shadow-sm transition-shadow focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/25"
     >
       <textarea
         ref={ref}
@@ -56,15 +58,15 @@ export default function Composer({ onSend, disabled, t }) {
         onKeyDown={handleKeyDown}
         placeholder={t.placeholder}
         aria-label={t.placeholder}
-        className="max-h-[200px] flex-1 resize-none bg-transparent py-2 leading-relaxed placeholder:text-zinc-500 focus-visible:outline-none dark:placeholder:text-zinc-400"
+        className="max-h-[144px] min-h-6 flex-1 resize-none border-0 bg-transparent py-1 text-body leading-6 text-fg shadow-none outline-none ring-0 placeholder:text-muted focus:outline-none focus:ring-0 focus-visible:outline-none"
       />
       <button
         type="submit"
         disabled={empty || disabled}
         aria-label={t.send}
-        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-teal-700 text-white transition-colors hover:bg-teal-800 disabled:cursor-not-allowed disabled:bg-zinc-300 disabled:text-zinc-600 dark:bg-teal-500 dark:text-zinc-950 dark:hover:bg-teal-400 dark:disabled:bg-zinc-700 dark:disabled:text-zinc-400"
+        className="mb-px inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent-gradient text-white shadow-sm transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-35"
       >
-        <SendIcon />
+        <ArrowUp className="h-4 w-4" strokeWidth={2.5} aria-hidden />
       </button>
     </form>
   );
