@@ -31,6 +31,11 @@ export const UI = {
     note: "Demo companion. Please do not enter personal information.",
     you: "You",
     bot: "Companion",
+    shareStats: "Share anonymous nudge statistics (no chat text)",
+    shareStatsHint: "Only which nudge appeared and which button you pressed. Off by default.",
+    deleteShared: "Delete my shared statistics",
+    deletedShared: (n) => `Deleted ${n} shared event${n === 1 ? "" : "s"}.`,
+    deleteFailed: "Could not delete right now. Please try again.",
   },
   bn: {
     appName: "মাইন্ডব্রিজ কম্প্যানিয়ন",
@@ -61,5 +66,10 @@ export const UI = {
     note: "ডেমো কম্প্যানিয়ন। অনুগ্রহ করে ব্যক্তিগত তথ্য লিখো না।",
     you: "তুমি",
     bot: "কম্প্যানিয়ন",
+    shareStats: "নামহীন নাজ পরিসংখ্যান শেয়ার করো (চ্যাটের লেখা নয়)",
+    shareStatsHint: "শুধু কোন নাজ এসেছিল আর তুমি কোন বোতাম চেপেছ। শুরুতে বন্ধ থাকে।",
+    deleteShared: "আমার শেয়ার করা পরিসংখ্যান মুছে ফেলো",
+    deletedShared: (n) => `${n}টি শেয়ার করা ইভেন্ট মুছে ফেলা হয়েছে।`,
+    deleteFailed: "এখন মুছে ফেলা গেল না। পরে আবার চেষ্টা করো।",
   },
 };

@@ -16,6 +16,7 @@
 import { useSyncExternalStore } from "react";
 import { KEYS, loadJSON, saveJSON } from "../lib/localStore.js";
 import { sanitize } from "../lib/sanitizer.js";
+import { isOptedIn, setOptIn } from "../lib/telemetry.js";
 
 export const UI_KEYS = {
   chats: "mindbridge.chats",
@@ -36,6 +37,7 @@ const SERVER_STATE = Object.freeze({
   debug: false,
   fakeHour: "",
   fakeSession: "",
+  shareStats: false,
 });
 
 let state = null;
@@ -97,6 +99,7 @@ function init() {
     debug: new URLSearchParams(window.location.search).get("debug") === "1",
     fakeHour: "",
     fakeSession: "",
+    shareStats: isOptedIn(), // opt-in anonymous statistics, OFF by default
   };
 }
 
@@ -149,6 +152,10 @@ export function activeMessages(s) {
 export const actions = {
   setLang: (lang) => setState({ lang }),
   setTheme: (theme) => setState({ theme }),
+  setShareStats: (on) => {
+    setOptIn(on);
+    setState({ shareStats: isOptedIn() });
+  },
   setDebugField: (field, value) => setState({ [field]: value }),
   setCounters: (lowMoodCount, nudgeHistory) => setState({ lowMoodCount, nudgeHistory }),
 

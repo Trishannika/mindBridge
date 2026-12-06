@@ -29,6 +29,7 @@ export function BotMessage({ message, lang, t, onChoice }) {
         <p className="whitespace-pre-wrap break-words leading-relaxed">{sanitize(message.text)}</p>
         {message.nudge && !message.nudge.pending && (
           <NudgeCard
+            messageId={message.id}
             triggerId={message.nudge.id}
             lang={lang}
             choice={message.nudge.choice}

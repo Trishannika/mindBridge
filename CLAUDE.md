@@ -47,6 +47,13 @@
 ## Privacy and data
 - Never store chat text, names, or identifiers on the server or in the database.
 - Store only anonymous `nudge_events`: anonymous session id, trigger, shown, choice, time.
+- The database stores ONLY anonymous nudge events, in ONE collection `nudge_events`, with exactly these fields: `sessionId` (random UUID from the browser), `triggerId`, `action` (`shown` | `thanks` | `not_now` | `why`), `createdAt`, `synthetic`. No other collections.
+- Never store chat text, names, emails, phone numbers, IP address, or user agent.
+- Logging is opt-in and OFF by default (sidebar switch, `lib/telemetry.js`). Without opt-in the browser sends nothing to `/api/nudge-log`.
+- `lib/eventValidation.js` accepts exactly `{ sessionId, triggerId, action }` and rejects any extra field.
+- Events expire after 90 days (TTL index on `createdAt`). Users can delete their shared events (DELETE `/api/nudge-log`), which also starts a new session id.
+- `/api/insights` returns only aggregated counts. Never raw documents or session ids.
+- Server logs only the error name and code (`[nudge-log] insert failed: <name> <code>`), never the request body or the URI.
 - Chat history lives in browser localStorage only.
 - Send Gemini at most the last 10 sanitized messages for a chat reply, and only the approved nudge text (no chat text) for nudge rewording.
 - Sanitize names, phone numbers, and addresses first (`lib/sanitizer.js`).
@@ -54,11 +61,14 @@
 ## Secrets
 - `GEMINI_API_KEY` stays on the server only.
 - Never use `NEXT_PUBLIC_` for secrets.
+- `MONGODB_URI` and `MONGODB_DB` stay on the server only (`lib/mongodb.js`). Never import `lib/mongodb.js` from a client component.
 - Do not enable billing.
 - Never create `.env.local` with real values. Use `.env.local.example` as the template.
 
 ## Demo data
 - Demo and Insights use fictional personas and demo data only (`data/personas.js`).
+- Fictional Insights events are created by `scripts/seed-demo-events.mjs` with `synthetic: true`. Its `--clear` flag deletes only `synthetic: true` documents.
+- The Insights page always shows a banner saying which dataset is shown; the synthetic one says it is fictional, not real students, not real results.
 - No real student text goes to Gemini.
 
 ## Support page

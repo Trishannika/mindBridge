@@ -2,14 +2,16 @@
 
 // components/Sidebar.js
 // Logo + name, New chat, past chats (localStorage), page links,
-// BN/EN switch, light/dark toggle, and the ?debug=1 panel.
+// BN/EN switch, light/dark toggle, opt-in statistics switch, and the ?debug=1 panel.
 
+import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import Logo from "./Logo.js";
 import DebugPanel from "./DebugPanel.js";
 import { UI } from "./uiText.js";
 import { actions, chatTitle, useAppState } from "./appStore.js";
+import { deleteMyEvents } from "../lib/telemetry.js";
 import { ChatIcon, CloseIcon, MoonIcon, PlusIcon, SunIcon, TrashIcon } from "./icons.js";
 
 const NAV = ["demo", "support", "privacy", "insights"];
@@ -19,6 +21,7 @@ export default function Sidebar({ onClose, closeButtonRef }) {
   const t = UI[s.lang];
   const pathname = usePathname();
   const router = useRouter();
+  const [deleteStatus, setDeleteStatus] = useState(null); // null | "busy" | "failed" | number
 
   function goToChat() {
     if (pathname !== "/") router.push("/");
@@ -37,6 +40,12 @@ export default function Sidebar({ onClose, closeButtonRef }) {
 
   function handleDelete(id) {
     if (window.confirm(t.confirmDelete)) actions.deleteChat(id);
+  }
+
+  async function handleDeleteShared() {
+    setDeleteStatus("busy");
+    const n = await deleteMyEvents();
+    setDeleteStatus(n === null ? "failed" : n);
   }
 
   return (
@@ -168,6 +177,50 @@ export default function Sidebar({ onClose, closeButtonRef }) {
         >
           {s.theme === "dark" ? <SunIcon /> : <MoonIcon />}
         </button>
+      </div>
+
+      <div className="border-t border-zinc-200 px-1 pt-3 dark:border-zinc-800">
+        <div className="flex items-start justify-between gap-3">
+          <label htmlFor="share-stats" className="text-sm leading-snug">
+            {t.shareStats}
+          </label>
+          <button
+            id="share-stats"
+            type="button"
+            role="switch"
+            aria-checked={s.shareStats}
+            aria-describedby="share-stats-hint"
+            onClick={() => actions.setShareStats(!s.shareStats)}
+            className={`relative mt-0.5 inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${
+              s.shareStats ? "bg-teal-700 dark:bg-teal-500" : "bg-zinc-300 dark:bg-zinc-700"
+            }`}
+          >
+            <span
+              aria-hidden="true"
+              className={`inline-block h-4 w-4 rounded-full bg-white shadow transition-transform ${
+                s.shareStats ? "translate-x-4" : "translate-x-0.5"
+              }`}
+            />
+          </button>
+        </div>
+        <p id="share-stats-hint" className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">
+          {t.shareStatsHint}
+        </p>
+        <button
+          type="button"
+          onClick={handleDeleteShared}
+          disabled={deleteStatus === "busy"}
+          className="mt-1 text-xs text-zinc-600 underline underline-offset-2 hover:text-zinc-900 disabled:opacity-60 dark:text-zinc-400 dark:hover:text-zinc-100"
+        >
+          {t.deleteShared}
+        </button>
+        <p role="status" className="text-xs text-zinc-600 dark:text-zinc-400">
+          {deleteStatus === "failed"
+            ? t.deleteFailed
+            : typeof deleteStatus === "number"
+              ? t.deletedShared(deleteStatus)
+              : ""}
+        </p>
       </div>
 
       {s.debug && <DebugPanel />}
