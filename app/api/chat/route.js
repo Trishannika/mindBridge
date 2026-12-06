@@ -1,10 +1,11 @@
 // app/api/chat/route.js
-// POST { messages: [{ role: "user" | "bot", text }], lang, attachment?, image? }
+// POST { messages: [{ role: "user" | "bot", text }], lang, attachment?, image?, length?, tone? }
 //   -> { reply } or a fallback / blocked flag.
 // attachment: { name, text } (text max 4000 characters, sanitized again here)
 // image: { mimeType: "image/jpeg", data: base64 } (only if images are allowed,
 //        decoded max 1.5 MB, one image)
 // Server only. Never logs message text, file names, file content or image data.
+// length / tone: response style presets only (lib/responseStyle.js).
 // DEMO_ONLY=true: always returns the fallback and never calls Gemini.
 
 import {
@@ -17,10 +18,11 @@ import {
 import { hasSeriousPhrase } from "../../../lib/triggers.js";
 import { validateAttachment, validateImage } from "../../../lib/attachments.js";
 import { imagesAllowed } from "../../../lib/appConfig.js";
+import { validateStyle } from "../../../lib/responseStyle.js";
 import { clientKey, createRateLimiter } from "../../../lib/rateLimit.js";
 
 const allow = createRateLimiter({ limit: 20, windowMs: 60 * 1000 });
-const ALLOWED_KEYS = new Set(["messages", "lang", "attachment", "image"]);
+const ALLOWED_KEYS = new Set(["messages", "lang", "attachment", "image", "length", "tone"]);
 
 export async function POST(request) {
   if (geminiConfig().demoOnly) {
@@ -41,6 +43,9 @@ export async function POST(request) {
   if (!input.ok || Object.keys(body).some((k) => !ALLOWED_KEYS.has(k))) {
     return Response.json({ error: "invalid_input" }, { status: 400 });
   }
+
+  const style = validateStyle({ length: body.length, tone: body.tone });
+  if (!style.ok) return Response.json({ error: "invalid_style" }, { status: 400 });
 
   let attachment = null;
   if (body.attachment !== undefined && body.attachment !== null) {
@@ -66,7 +71,7 @@ export async function POST(request) {
     return Response.json({ reply: null, fallback: true });
   }
 
-  const raw = await callGemini({ messages: input.messages, attachment, image });
+  const raw = await callGemini({ messages: input.messages, attachment, image, style: style.value });
   const reply = filterReply(raw);
   if (reply === null) {
     // With an image, a failure is most often the model refusing image input.

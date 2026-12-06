@@ -2,11 +2,16 @@
 
 // components/Message.js
 // User: right-aligned bubble (max 78%, radius 18px). Bot: 28px logo + markdown text, no bubble,
-// with hover actions (copy, regenerate on the last reply) and a hover timestamp. The nudge card is a separate component placed
-// below the bot text (never part of the reply).
+// with hover actions (copy, regenerate on the last reply, thumbs up/down) and a hover timestamp.
+// New replies are revealed word by word (components/reveal.js); the nudge card, a separate
+// component placed below the bot text (never part of the reply), appears after the reveal.
+// The last user message can be edited inline (Save sends it again through the normal flow).
 // Displayed text is masked with sanitize() (phone, email, long numbers).
 
-import { Check, Copy, FileText, ImageIcon, RotateCcw } from "lucide-react";
+import { useState } from "react";
+import { Check, Copy, FileText, ImageIcon, Pencil, RotateCcw, ThumbsDown, ThumbsUp } from "lucide-react";
+import { useReveal } from "./reveal.js";
+import { MAX_CHARS } from "../lib/chatProvider.js";
 import Logo from "./Logo.js";
 import Markdown from "./Markdown.js";
 import NudgeCard from "./NudgeCard.js";
@@ -35,8 +40,80 @@ function Timestamp({ at, lang, t, className = "" }) {
   );
 }
 
-export function UserMessage({ message, t, lang }) {
+function EditBox({ initial, t, onSave, onCancel }) {
+  const [value, setValue] = useState(initial);
+  const clean = value.trim();
+  const tooLong = value.length > MAX_CHARS;
+  const canSave = clean !== "" && !tooLong && clean !== initial.trim();
+  return (
+    <form
+      className="w-full max-w-[78%] rounded-bubble border border-line bg-surface p-2.5 shadow-input focus-within:border-accent/50 focus-within:ring-2 focus-within:ring-ring"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (canSave) onSave(clean);
+      }}
+    >
+      <label className="sr-only" htmlFor="edit-last-message">
+        {t.editMessage}
+      </label>
+      <textarea
+        id="edit-last-message"
+        autoFocus
+        rows={3}
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Escape") {
+            e.stopPropagation();
+            onCancel();
+          } else if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+            e.preventDefault();
+            if (canSave) onSave(clean);
+          }
+        }}
+        className="block w-full resize-none border-0 bg-transparent px-1 text-body text-fg outline-none focus:outline-none focus-visible:outline-none"
+      />
+      {tooLong && <p className="px-1 text-caption text-rose-700 dark:text-rose-300">{t.tooLong(MAX_CHARS)}</p>}
+      <div className="mt-2 flex justify-end gap-2">
+        <button
+          type="button"
+          onClick={onCancel}
+          className="inline-flex h-8 items-center rounded-full border border-line bg-surface px-3.5 text-label font-medium hover:bg-subtle"
+        >
+          {t.cancel}
+        </button>
+        <button
+          type="submit"
+          disabled={!canSave}
+          title={t.usesOneRequest}
+          className="inline-flex h-8 items-center rounded-full bg-[#4f46e5] px-3.5 text-label font-medium text-white hover:bg-[#4338ca] disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {t.save}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+/** @param {{ onEdit?: (text: string) => void }} props  onEdit only on the last user message. */
+export function UserMessage({ message, t, lang, onEdit }) {
   const a = message.attachment;
+  const [editing, setEditing] = useState(false);
+  if (editing && onEdit) {
+    return (
+      <li className="flex flex-col items-end">
+        <EditBox
+          initial={message.text}
+          t={t}
+          onCancel={() => setEditing(false)}
+          onSave={(text) => {
+            setEditing(false);
+            onEdit(text);
+          }}
+        />
+      </li>
+    );
+  }
   return (
     <li className="group flex animate-msg-in flex-col items-end gap-1">
       <span className="sr-only">{t.you}: </span>
@@ -59,6 +136,17 @@ export function UserMessage({ message, t, lang }) {
       )}
       <div className="flex w-full items-end justify-end gap-2">
         <Timestamp at={message.at} lang={lang} t={t} className="mb-1 shrink-0" />
+        {onEdit && (
+          <button
+            type="button"
+            onClick={() => setEditing(true)}
+            aria-label={`${t.editMessage} (${t.usesOneRequest})`}
+            title={`${t.editMessage} (${t.usesOneRequest})`}
+            className="mb-1 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-control text-muted transition-[opacity,color,background-color] hover:bg-subtle hover:text-fg focus-visible:opacity-100 lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100"
+          >
+            <Pencil className="h-[15px] w-[15px]" strokeWidth={1.75} aria-hidden />
+          </button>
+        )}
         <div className="max-w-[78%] whitespace-pre-wrap break-words rounded-bubble bg-subtle px-3.5 py-2.5 text-body text-fg">
           {sanitize(message.text)}
         </div>
@@ -67,9 +155,10 @@ export function UserMessage({ message, t, lang }) {
   );
 }
 
-export function BotMessage({ message, lang, t, onChoice, onRegenerate }) {
+export function BotMessage({ message, lang, t, onChoice, onRegenerate, feedback, onFeedback }) {
   const { copied, copy } = useCopy();
   const text = sanitize(message.text);
+  const reveal = useReveal(message.id, text);
   const labels = { code: t.code, copy: t.copy, copyCode: t.copyCode, copied: t.copied };
   const action =
     "inline-flex h-7 w-7 items-center justify-center rounded-control text-muted transition-[opacity,color,background-color] hover:bg-subtle hover:text-fg focus-visible:opacity-100 lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100";
@@ -86,11 +175,16 @@ export function BotMessage({ message, lang, t, onChoice, onRegenerate }) {
         <span className="sr-only">{t.bot}: </span>
         {message.stopped ? (
           <p className="text-item italic text-muted">{t.stopped}</p>
+        ) : reveal.revealing ? (
+          // Click shows the whole reply at once (Esc too, see reveal.js).
+          <div onClick={reveal.finish} className="cursor-default" aria-busy="true">
+            <Markdown text={reveal.text} labels={labels} />
+          </div>
         ) : (
           <Markdown text={text} labels={labels} />
         )}
         {message.fallback && <p className="mt-1 text-caption text-muted">{t.fallbackNote}</p>}
-        {message.nudge && !message.nudge.pending && (
+        {message.nudge && !message.nudge.pending && !reveal.revealing && (
           <NudgeCard
             messageId={message.id}
             triggerId={message.nudge.id}
@@ -112,6 +206,30 @@ export function BotMessage({ message, lang, t, onChoice, onRegenerate }) {
             >
               {copied ? <Check className="h-[15px] w-[15px]" aria-hidden /> : <Copy className="h-[15px] w-[15px]" strokeWidth={1.75} aria-hidden />}
             </button>
+          )}
+          {onFeedback && !message.stopped && (
+            <>
+              <button
+                type="button"
+                onClick={() => onFeedback("up")}
+                aria-pressed={feedback === "up"}
+                aria-label={t.goodReply}
+                title={t.goodReply}
+                className={`${action} ${feedback === "up" ? "text-accent lg:opacity-100" : ""}`}
+              >
+                <ThumbsUp className={`h-[15px] w-[15px] ${feedback === "up" ? "fill-current" : ""}`} strokeWidth={1.75} aria-hidden />
+              </button>
+              <button
+                type="button"
+                onClick={() => onFeedback("down")}
+                aria-pressed={feedback === "down"}
+                aria-label={t.badReply}
+                title={t.badReply}
+                className={`${action} ${feedback === "down" ? "text-accent lg:opacity-100" : ""}`}
+              >
+                <ThumbsDown className={`h-[15px] w-[15px] ${feedback === "down" ? "fill-current" : ""}`} strokeWidth={1.75} aria-hidden />
+              </button>
+            </>
           )}
           {onRegenerate && (
             <button type="button" onClick={onRegenerate} aria-label={t.regenerate} title={t.regenerate} className={action}>

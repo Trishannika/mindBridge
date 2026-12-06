@@ -6,7 +6,7 @@
 
 import { useEffect, useId, useRef } from "react";
 
-export default function Modal({ title, children, actions, onClose }) {
+export default function Modal({ title, children, actions, onClose, wide = false }) {
   const ref = useRef(null);
   const titleId = useId();
   const onCloseRef = useRef(onClose);
@@ -56,13 +56,13 @@ export default function Modal({ title, children, actions, onClose }) {
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="w-full max-w-[440px] rounded-card border border-line bg-surface p-6 text-fg shadow-[0_16px_48px_rgb(0_0_0/0.16)]"
+        className={`w-full ${wide ? "max-w-[560px]" : "max-w-[440px]"} rounded-card border border-line bg-surface p-6 text-fg shadow-[0_16px_48px_rgb(0_0_0/0.16)]`}
       >
         <h2 id={titleId} className="text-heading font-semibold">
           {title}
         </h2>
         <div className="mt-2 text-item leading-relaxed">{children}</div>
-        <div className="mt-5 flex flex-wrap justify-end gap-2">{actions}</div>
+        {actions && <div className="mt-5 flex flex-wrap justify-end gap-2">{actions}</div>}
       </div>
     </div>
   );

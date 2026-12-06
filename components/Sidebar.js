@@ -2,14 +2,32 @@
 
 // components/Sidebar.js
 // Logo + "MindBridge" wordmark and collapse button, New chat, search, past chats (localStorage) grouped by date
-// (inline rename, delete with confirm), then a
+// with a "..." menu per chat (Rename, Pin, Export, Delete with confirm) and a
+// "Pinned" group above Today, then a
 // bottom area with page links and a Settings popover (language, theme,
 // statistics switch). The ?debug=1 panel shows at the bottom when enabled.
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { ChartColumn, CirclePlay, LifeBuoy, PanelLeftClose, Pencil, Plus, Search, ShieldCheck, Trash2, X } from "lucide-react";
+import {
+  ChartColumn,
+  CirclePlay,
+  Download,
+  Ellipsis,
+  LifeBuoy,
+  PanelLeftClose,
+  Pencil,
+  Pin,
+  PinOff,
+  Plus,
+  Search,
+  ShieldCheck,
+  Trash2,
+  X,
+} from "lucide-react";
+import { downloadChatMarkdown } from "./exportChat.js";
+import { splitPinned } from "../lib/chatTools.js";
 import { toast } from "./toast.js";
 import Logo from "./Logo.js";
 import DebugPanel from "./DebugPanel.js";
@@ -33,6 +51,111 @@ const iconButton =
 
 const rowAction =
   "inline-flex h-7 w-7 items-center justify-center rounded-control text-muted transition-colors hover:bg-line hover:text-fg focus-visible:opacity-100 lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100";
+
+/** "..." menu of one chat. Fixed position, so the scrolling list never clips it. */
+function ChatMenu({ title, pinned, t, onRename, onPin, onExport, onDelete }) {
+  const [pos, setPos] = useState(null); // null = closed
+  const buttonRef = useRef(null);
+  const menuRef = useRef(null);
+
+  function open() {
+    const r = buttonRef.current.getBoundingClientRect();
+    const height = 176;
+    const top = r.bottom + 4 + height > window.innerHeight ? r.top - 4 - height : r.bottom + 4;
+    setPos({ top: Math.max(8, top), left: Math.max(8, r.right - 200) });
+  }
+
+  function close(focusButton = true) {
+    setPos(null);
+    if (focusButton) buttonRef.current?.focus();
+  }
+
+  useEffect(() => {
+    if (!pos) return;
+    menuRef.current?.querySelector("button")?.focus();
+    function onKey(e) {
+      if (e.key === "Escape") {
+        e.stopPropagation();
+        close();
+      } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        const items = [...(menuRef.current?.querySelectorAll("button") ?? [])];
+        const i = items.indexOf(document.activeElement);
+        items[(i + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length]?.focus();
+      }
+    }
+    function onPointer(e) {
+      if (!menuRef.current?.contains(e.target) && !buttonRef.current?.contains(e.target)) close(false);
+    }
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("mousedown", onPointer);
+    window.addEventListener("resize", onPointer);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("mousedown", onPointer);
+      window.removeEventListener("resize", onPointer);
+    };
+  }, [pos]);
+
+  const item =
+    "flex h-8 w-full items-center gap-2.5 rounded-[6px] px-2.5 text-left text-item text-fg transition-colors hover:bg-subtle focus:bg-subtle focus:outline-none";
+  const run = (fn) => () => {
+    close(false);
+    fn();
+  };
+
+  return (
+    <>
+      <button
+        ref={buttonRef}
+        type="button"
+        onClick={() => (pos ? close() : open())}
+        aria-label={t.chatOptions(title)}
+        aria-haspopup="menu"
+        aria-expanded={pos !== null}
+        className={`${rowAction} ${pos ? "lg:opacity-100" : ""}`}
+      >
+        <Ellipsis className="h-4 w-4" aria-hidden />
+      </button>
+      {pos && (
+        <div
+          ref={menuRef}
+          role="menu"
+          aria-label={t.chatOptions(title)}
+          style={{ top: pos.top, left: pos.left }}
+          className="fixed z-50 w-[200px] rounded-card border border-line bg-surface p-1 shadow-[0_8px_24px_rgb(0_0_0/0.1)]"
+        >
+          <button type="button" role="menuitem" className={item} onClick={run(onRename)}>
+            <Pencil className="h-4 w-4 text-muted" strokeWidth={1.75} aria-hidden />
+            {t.rename}
+          </button>
+          <button type="button" role="menuitem" className={item} onClick={run(onPin)}>
+            {pinned ? (
+              <PinOff className="h-4 w-4 text-muted" strokeWidth={1.75} aria-hidden />
+            ) : (
+              <Pin className="h-4 w-4 text-muted" strokeWidth={1.75} aria-hidden />
+            )}
+            {pinned ? t.unpin : t.pin}
+          </button>
+          <button type="button" role="menuitem" className={item} onClick={run(onExport)}>
+            <Download className="h-4 w-4 text-muted" strokeWidth={1.75} aria-hidden />
+            {t.exportChat}
+          </button>
+          <div className="my-1 border-t border-line" role="separator" />
+          <button
+            type="button"
+            role="menuitem"
+            className={`${item} text-rose-700 hover:bg-rose-50 focus:bg-rose-50 dark:text-rose-300 dark:hover:bg-rose-950/40 dark:focus:bg-rose-950/40`}
+            onClick={run(onDelete)}
+          >
+            <Trash2 className="h-4 w-4" strokeWidth={1.75} aria-hidden />
+            {t.deleteChat}
+          </button>
+        </div>
+      )}
+    </>
+  );
+}
 
 export default function Sidebar({ onClose, closeButtonRef }) {
   const s = useAppState();
@@ -80,7 +203,10 @@ export default function Sidebar({ onClose, closeButtonRef }) {
   const q = query.trim().toLowerCase();
   const saved = s.chats.filter((c) => !c.temporary);
   const visible = q ? saved.filter((c) => chatTitle(c, t.untitled).toLowerCase().includes(q)) : saved;
-  const groups = groupChats(visible);
+  // Pinned chats first ("Pinned" group above Today), then the date groups.
+  const { pinned, others } = splitPinned(visible, s.pinnedChats);
+  const groups = [...(pinned.length > 0 ? [{ key: "pinned", chats: pinned }] : []), ...groupChats(others)];
+  const pinnedSet = new Set(s.pinnedChats);
 
   return (
     <div className="flex h-full flex-col">
@@ -139,7 +265,7 @@ export default function Sidebar({ onClose, closeButtonRef }) {
         {groups.map((group) => (
           <section key={group.key} aria-labelledby={`group-${group.key}`} className="mt-4 first:mt-0">
             <h2 id={`group-${group.key}`} className="px-2.5 pb-1 text-label font-medium tracking-normal text-muted">
-              {t.groups[group.key]}
+              {group.key === "pinned" ? t.pinned : t.groups[group.key]}
             </h2>
             <ul className="flex flex-col gap-0.5">
               {group.chats.map((chat) => {
@@ -173,7 +299,7 @@ export default function Sidebar({ onClose, closeButtonRef }) {
                       type="button"
                       onClick={() => handleSelect(chat.id)}
                       aria-current={active ? "page" : undefined}
-                      className={`${itemBase} pr-16 text-left lg:pr-2 lg:group-hover:pr-16 lg:group-focus-within:pr-16 ${
+                      className={`${itemBase} pr-10 text-left lg:pr-2 lg:group-hover:pr-10 lg:group-focus-within:pr-10 ${
                         active ? "bg-hover font-medium text-fg" : "text-fg/90 hover:bg-hover"
                       }`}
                     >
@@ -183,24 +309,19 @@ export default function Sidebar({ onClose, closeButtonRef }) {
                       <span className="truncate">{title}</span>
                     </button>
                     <span className="absolute right-1 top-1/2 flex -translate-y-1/2">
-                      <button
-                        type="button"
-                        onClick={() => setEditing({ id: chat.id, draft: title })}
-                        aria-label={`${t.renameChat}: ${title}`}
-                        title={t.renameChat}
-                        className={rowAction}
-                      >
-                        <Pencil className="h-3.5 w-3.5" aria-hidden />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleDelete(chat.id)}
-                        aria-label={`${t.deleteChat}: ${title}`}
-                        title={t.deleteChat}
-                        className={rowAction}
-                      >
-                        <Trash2 className="h-3.5 w-3.5" aria-hidden />
-                      </button>
+                      <ChatMenu
+                        title={title}
+                        pinned={pinnedSet.has(chat.id)}
+                        t={t}
+                        onRename={() => setEditing({ id: chat.id, draft: title })}
+                        onPin={() => {
+                          const wasPinned = pinnedSet.has(chat.id);
+                          actions.togglePin(chat.id);
+                          toast(wasPinned ? "unpinned" : "pinned");
+                        }}
+                        onExport={() => downloadChatMarkdown(chat, s.lang)}
+                        onDelete={() => handleDelete(chat.id)}
+                      />
                     </span>
                   </li>
                 );

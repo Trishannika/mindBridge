@@ -4,11 +4,13 @@
 // "Settings" button at the bottom of the sidebar. Opens a small popover with:
 // language (BN / EN), theme (light / dark / system) and the opt-in
 // statistics switch (with "Delete my shared statistics"), text size
-// (Small / Medium / Large, for projectors) and "Clear all chats".
+// (Small / Medium / Large, for projectors), response style presets (length,
+// tone), "Export chat (Markdown)" and "Clear all chats".
 // Escape or a click outside closes it; focus returns to the button.
 
 import { useEffect, useId, useRef, useState } from "react";
-import { Monitor, Moon, Settings, Sun, Trash2 } from "lucide-react";
+import { Download, Monitor, Moon, Settings, Sun, Trash2 } from "lucide-react";
+import { downloadChatMarkdown } from "./exportChat.js";
 import { toast } from "./toast.js";
 import StatsSwitch from "./StatsSwitch.js";
 import { UI } from "./uiText.js";
@@ -44,6 +46,7 @@ export default function SettingsPopover({ itemClass }) {
   const buttonRef = useRef(null);
   const panelRef = useRef(null);
   const panelId = useId();
+  const activeChat = s.chats.find((c) => c.id === s.activeChatId) ?? null;
 
   useEffect(() => {
     if (!open) return;
@@ -123,8 +126,44 @@ export default function SettingsPopover({ itemClass }) {
             ]}
           />
 
+          <p className="section-label mb-1.5 mt-4">{t.responseStyle}</p>
+          <Segmented
+            label={`${t.responseStyle}: ${t.lengthLabel}`}
+            value={s.responseStyle.length}
+            onChange={(v) => actions.setResponseStyle({ length: v })}
+            options={[
+              { value: "short", label: t.lengths.short },
+              { value: "balanced", label: t.lengths.balanced },
+              { value: "detailed", label: t.lengths.detailed },
+            ]}
+          />
+          <div className="mt-1.5">
+            <Segmented
+              label={`${t.responseStyle}: ${t.toneLabel}`}
+              value={s.responseStyle.tone}
+              onChange={(v) => actions.setResponseStyle({ tone: v })}
+              options={[
+                { value: "friendly", label: t.tones.friendly },
+                { value: "formal", label: t.tones.formal },
+              ]}
+            />
+          </div>
+
           <div className="mt-3 border-t border-line pt-3">
             <StatsSwitch idPrefix="settings" showDelete />
+          </div>
+
+          <div className="mt-3 border-t border-line pt-3">
+            <button
+              type="button"
+              disabled={!activeChat}
+              onClick={() => downloadChatMarkdown(activeChat, s.lang)}
+              className="inline-flex h-8 w-full items-center gap-2 rounded-control px-2 text-item font-medium text-fg hover:bg-subtle disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <Download className="h-4 w-4 text-muted" aria-hidden />
+              {t.exportChat}
+            </button>
+            <p className="mt-1 px-2 text-caption text-muted">{activeChat ? t.exportNote : t.exportNothing}</p>
           </div>
 
           <div className="mt-3 border-t border-line pt-3">

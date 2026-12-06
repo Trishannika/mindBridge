@@ -68,6 +68,10 @@ Other commands: `npm run lint`, `npm run build`, `npm start`, `node --test` (uni
 - Stop while waiting, Regenerate on the last reply (uses one request), copy, hover timestamps, toasts.
 - Sidebar search and inline rename. Temporary chat (top bar): not saved, gone when the page closes.
 - Character counter after 800 of 1000 characters.
+- Replies are revealed word by word (click or Esc shows all). Edit the last message (uses one request), thumbs up/down (stored only in this browser).
+- Chat menu ("..."): Rename, Pin (Pinned group above Today), Export chat (Markdown, made in the browser), Delete.
+- Settings: response style presets (length Short / Balanced / Detailed, tone Friendly / Formal).
+- `Ctrl+K` searches chat titles and messages (local only); `?` lists the keyboard shortcuts.
 - Shortcuts: `/` focuses the input, `Ctrl+Shift+O` starts a new chat.
 - First-visit notice (shown once). Settings: language, theme, text size (Small / Medium / Large for projectors), statistics switch, clear all chats.
 

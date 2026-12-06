@@ -5,7 +5,8 @@
 // mobile) + a 52px transparent top bar (border only after scrolling) + the page.
 // Also keeps <html> in step with the chosen theme, language and text size,
 // shows the first-visit notice and the toasts, and handles shortcuts:
-// "/" focuses the chat input, Ctrl+Shift+O starts a new chat.
+// "/" focuses the chat input, Ctrl+Shift+O starts a new chat, Ctrl+K opens
+// the chat search palette, "?" lists the shortcuts, Esc stops a reply.
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
@@ -14,6 +15,8 @@ import { History, LifeBuoy, PanelLeft } from "lucide-react";
 import { useAppConfig } from "./useAppConfig.js";
 import Modal, { modalButton } from "./Modal.js";
 import { Toaster } from "./toast.js";
+import { CommandPalette, ShortcutsDialog } from "./CommandPalette.js";
+import { stopActiveRequest } from "./requestControl.js";
 import Sidebar from "./Sidebar.js";
 import { UI } from "./uiText.js";
 import { TEXT_SCALE, actions, useAppState } from "./appStore.js";
@@ -31,6 +34,7 @@ export default function AppShell({ children }) {
   const s = useAppState();
   const t = UI[s.lang];
   const [open, setOpen] = useState(false); // mobile drawer
+  const [dialog, setDialog] = useState(null); // null | "palette" | "shortcuts"
   const closeRef = useRef(null);
   const toggleRef = useRef(null);
   const pathname = usePathname();
@@ -62,7 +66,16 @@ export default function AppShell({ children }) {
       const typing =
         target instanceof HTMLElement &&
         (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName));
-      if (e.key === "/" && !typing && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setDialog((d) => (d === "palette" ? null : "palette"));
+      } else if (e.key === "?" && !typing && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        e.preventDefault();
+        setDialog("shortcuts");
+      } else if (e.key === "Escape" && !e.defaultPrevented) {
+        // Dialogs and menus handle Esc themselves (and stop it before here).
+        stopActiveRequest();
+      } else if (e.key === "/" && !typing && !e.ctrlKey && !e.metaKey && !e.altKey) {
         if (!document.getElementById("chat-input")) return;
         e.preventDefault();
         focusInput();
@@ -200,6 +213,9 @@ export default function AppShell({ children }) {
       </div>
 
       <Toaster />
+
+      {dialog === "palette" && <CommandPalette onClose={() => setDialog(null)} />}
+      {dialog === "shortcuts" && <ShortcutsDialog onClose={() => setDialog(null)} />}
 
       {s.hydrated && !s.noticeSeen && (
         <Modal

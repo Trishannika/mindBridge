@@ -14,6 +14,9 @@ import { UI } from "./uiText.js";
 import { actions, activeMessages, getState, useAppState } from "./appStore.js";
 import { blockedReply, fallbackReply, getNudgeWording, getReply, imageErrorReply } from "../lib/chatProvider.js";
 import { toast } from "./toast.js";
+import { markForReveal } from "./reveal.js";
+import { beginRequest, endRequest, stopActiveRequest } from "./requestControl.js";
+import { timeGreeting } from "../lib/chatTools.js";
 import { useAppConfig } from "./useAppConfig.js";
 import { sanitize } from "../lib/sanitizer.js";
 import { ArrowDown, ArrowRight } from "lucide-react";
@@ -40,16 +43,9 @@ function newId() {
   return `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
-// The request in flight (one at a time). Stop aborts it.
-let activeController = null;
-
-export function stopActiveRequest() {
-  activeController?.abort();
-}
 
 async function askProvider(forProvider, lang, options) {
-  const controller = new AbortController();
-  activeController = controller;
+  const controller = beginRequest();
   try {
     const reply = await getReply(forProvider, lang, { ...options, signal: controller.signal });
     const fallback = reply === fallbackReply(lang) || reply === imageErrorReply(lang);
@@ -61,7 +57,7 @@ async function askProvider(forProvider, lang, options) {
     }
     return { reply: fallbackReply(lang), fallback: true, stopped: false };
   } finally {
-    if (activeController === controller) activeController = null;
+    endRequest(controller);
   }
 }
 
@@ -78,9 +74,15 @@ function providerWindow(list) {
  * (with at most one nudge) and updates the session counters.
  * Kept outside the component: it runs only from event handlers.
  * @param {{ text: string, attachment: {name: string, size: number, text: string} | null,
- *   rawAttachmentText: string, image: {data: string} | null }} input
+ *   rawAttachmentText: string, image: {data: string} | null, replaceFromId?: string }} input
+ *   replaceFromId: edit of the last user message. That message and everything
+ *   after it (its bot reply) are replaced; the edited text then goes through
+ *   the normal flow (rules, serious-phrase block, provider).
  */
-async function sendMessage({ text, attachment = null, rawAttachmentText = "", image = null }, setPendingChatId) {
+async function sendMessage(
+  { text, attachment = null, rawAttachmentText = "", image = null, replaceFromId = null },
+  setPendingChatId,
+) {
   const st = getState(); // fresh values, not a stale render
   const at = Date.now();
   // Rules run on every message (lib/chatTurn.js -> lib/rules.js). Gemini never decides.
@@ -108,7 +110,8 @@ async function sendMessage({ text, attachment = null, rawAttachmentText = "", im
   };
   let withUser = [];
   const chatId = actions.updateMessages(st.activeChatId, (list) => {
-    withUser = [...list, userMsg];
+    const cut = replaceFromId ? list.findIndex((m) => m.id === replaceFromId) : -1;
+    withUser = [...(cut === -1 ? list : list.slice(0, cut)), userMsg];
     return withUser;
   });
   setPendingChatId(chatId);
@@ -120,6 +123,7 @@ async function sendMessage({ text, attachment = null, rawAttachmentText = "", im
     : await askProvider(providerWindow(withUser), lang, {
         attachment: attachment ? { name: attachment.name, text: attachment.text } : null,
         image,
+        style: st.responseStyle,
       });
 
   // The nudge waits (max 3 s) for optional wording from /api/nudge, then shows.
@@ -132,6 +136,7 @@ async function sendMessage({ text, attachment = null, rawAttachmentText = "", im
     ...(result.stopped ? { stopped: true } : {}),
     nudge: nudge ? { id: nudge.id, choice: null, pending: true } : null,
   };
+  if (!result.stopped) markForReveal(botMsg.id);
   actions.updateMessages(chatId, (list) => [...list, botMsg]);
 
   const latest = getState();
@@ -183,7 +188,9 @@ async function regenerate(chatId, botId, setPendingChatId) {
   setPendingChatId(chatId);
   const result = await askProvider(providerWindow(chat.messages.slice(0, idx)), st.lang, {
     attachment: user.attachment ? { name: user.attachment.name, text: user.attachment.text } : null,
+    style: st.responseStyle,
   });
+  if (!result.stopped) markForReveal(botId);
   actions.updateMessages(
     chatId,
     (list) =>
@@ -233,8 +240,25 @@ export default function ChatView() {
   function handleScroll() {
     const el = scrollRef.current;
     if (!el) return;
-    setAtBottom(el.scrollHeight - el.scrollTop - el.clientHeight < 80);
+    const bottom = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+    atBottomRef.current = bottom;
+    setAtBottom(bottom);
   }
+
+  // While a reply is revealed (or a nudge card appears) the list grows:
+  // stay pinned to the bottom if the user was already there.
+  const atBottomRef = useRef(true);
+  const listRef = useRef(null);
+  const hasList = messages.length > 0 || typing;
+  useEffect(() => {
+    const list = listRef.current;
+    if (!list || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => {
+      if (atBottomRef.current) endRef.current?.scrollIntoView({ block: "end" });
+    });
+    ro.observe(list);
+    return () => ro.disconnect();
+  }, [hasList, s.activeChatId]);
 
   function scrollToBottom() {
     endRef.current?.scrollIntoView({ block: "end", behavior: scrollBehavior() });
@@ -254,6 +278,26 @@ export default function ChatView() {
     await regenerate(s.activeChatId, botId, setPendingChatId);
   }
 
+  /** Edit of the last user message: replaced, its reply removed, sent again (one request). */
+  async function handleEdit(message, text) {
+    if (demoOnly || pendingChatId !== null) return;
+    await sendMessage(
+      {
+        text,
+        attachment: message.attachment ?? null,
+        // Only the masked file text is kept; the rules check it again.
+        rawAttachmentText: message.attachment?.text ?? "",
+        replaceFromId: message.id,
+      },
+      setPendingChatId,
+    );
+  }
+
+  function handleFeedback(messageId, value) {
+    const now = actions.setFeedback(messageId, value);
+    toast(now ? "feedbackSaved" : "feedbackRemoved");
+  }
+
   function handleChoice(messageId, choice) {
     actions.updateMessages(
       s.activeChatId,
@@ -268,6 +312,8 @@ export default function ChatView() {
   if (!s.hydrated) {
     return <main className="flex-1" aria-busy="true" />;
   }
+
+  const lastUserId = messages.findLast((m) => m.role === "user")?.id;
 
   const composer = demoOnly ? (
     <div className="flex flex-col items-center gap-3 rounded-input border border-line bg-surface p-3 text-center shadow-input sm:flex-row sm:justify-between sm:pl-5 sm:text-left">
@@ -318,6 +364,9 @@ export default function ChatView() {
                 "radial-gradient(closest-side, rgb(79 70 229 / 0.09), rgb(14 165 233 / 0.05) 55%, rgb(14 165 233 / 0) 100%)",
             }}
           />
+          <p className="relative mb-1 text-center text-title font-medium text-muted">
+            {timeGreeting(new Date().getHours(), s.lang)}
+          </p>
           <h1 className="text-accent-gradient relative mb-7 text-center text-hero font-semibold tracking-[-0.02em]">
             {t.greeting}
           </h1>
@@ -360,10 +409,20 @@ export default function ChatView() {
       <div ref={scrollRef} onScroll={handleScroll} className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto w-full max-w-[720px] px-4">
           <h1 className="sr-only">{t.appName}</h1>
-          <ul className="flex flex-col gap-6 pb-8 pt-4" aria-live="polite">
+          <ul ref={listRef} className="flex flex-col gap-6 pb-8 pt-4" aria-live="polite">
             {messages.map((m) =>
               m.role === "user" ? (
-                <UserMessage key={m.id} message={m} t={t} lang={s.lang} />
+                <UserMessage
+                  key={m.id}
+                  message={m}
+                  t={t}
+                  lang={s.lang}
+                  onEdit={
+                    m.id === lastUserId && !m.hasImage && !demoOnly && pendingChatId === null
+                      ? (text) => handleEdit(m, text)
+                      : undefined
+                  }
+                />
               ) : (
                 <BotMessage
                   key={m.id}
@@ -371,6 +430,8 @@ export default function ChatView() {
                   lang={s.lang}
                   t={t}
                   onChoice={(choice) => handleChoice(m.id, choice)}
+                  feedback={s.feedback[m.id] ?? null}
+                  onFeedback={(value) => handleFeedback(m.id, value)}
                   onRegenerate={
                     !demoOnly && pendingChatId === null && canRegenerate(messages, m.id)
                       ? () => handleRegenerate(m.id)

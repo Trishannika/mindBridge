@@ -88,7 +88,9 @@
 - All attachments are disabled when DEMO_ONLY is on.
 - Image data is never stored (not in localStorage, not on the server). Only the masked file text is kept with the chat in localStorage (for Regenerate).
 - Temporary chats are never written to localStorage. Rules, session timer and counters work as usual.
-- No streaming.
+- No streaming. New replies are only revealed word by word in the browser (max 2 s, off with reduced motion); the nudge card shows after the reveal.
+- Response style: `/api/chat` accepts only `length` (short | balanced | detailed) and `tone` (friendly | formal), validated in `lib/responseStyle.js`; the style line is built from fixed sentences and the safety rules in `SYSTEM_INSTRUCTION` always take priority.
+- Editing the last user message sends it again through the normal flow (rules + serious-phrase block). Feedback (thumbs), pins and the style live in localStorage only (`mindbridge.feedback`, `mindbridge.pinnedChats`, `mindbridge.responseStyle`). Markdown export is generated in the browser; no network call.
 
 ## Public demo mode (DEMO_ONLY)
 - `DEMO_ONLY=true` (server): `/api/chat` and `/api/nudge` always return the fallback / approved text and never call Gemini. Enforced on the server (`geminiConfig().demoOnly` in `lib/gemini.js` and in both routes).

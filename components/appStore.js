@@ -15,6 +15,8 @@
 
 import { useSyncExternalStore } from "react";
 import { KEYS, clearLocalData, loadJSON, saveJSON } from "../lib/localStore.js";
+import { DEFAULT_STYLE, normalizeStyle } from "../lib/responseStyle.js";
+import { togglePin } from "../lib/chatTools.js";
 import { sanitize } from "../lib/sanitizer.js";
 import { isOptedIn, setOptIn } from "../lib/telemetry.js";
 
@@ -25,6 +27,9 @@ export const UI_KEYS = {
   sessionStart: "mindbridge.sessionStart", // sessionStorage
   textSize: "mindbridge.textSize", // "small" | "medium" | "large"
   noticeSeen: "mindbridge.noticeSeen", // first-visit notice acknowledged
+  pinnedChats: "mindbridge.pinnedChats", // chat ids, newest pin first
+  feedback: "mindbridge.feedback", // { [messageId]: "up" | "down" }, local only
+  responseStyle: "mindbridge.responseStyle", // { length, tone } presets
 };
 
 export const TEXT_SCALE = { small: 0.9, medium: 1, large: 1.15 };
@@ -39,6 +44,9 @@ const SERVER_STATE = Object.freeze({
   textSize: "medium",
   noticeSeen: true, // server render: no dialog until the browser state is read
   chats: [],
+  pinnedChats: [],
+  feedback: {},
+  responseStyle: DEFAULT_STYLE,
   activeChatId: null,
   lowMoodCount: 0,
   nudgeHistory: [],
@@ -109,6 +117,15 @@ function init() {
     textSize: TEXT_SCALE[loadJSON(UI_KEYS.textSize, "medium")] ? loadJSON(UI_KEYS.textSize, "medium") : "medium",
     noticeSeen: loadJSON(UI_KEYS.noticeSeen, false) === true,
     chats,
+    pinnedChats: (() => {
+      const pins = loadJSON(UI_KEYS.pinnedChats, []);
+      return Array.isArray(pins) ? pins.filter((id) => typeof id === "string") : [];
+    })(),
+    feedback: (() => {
+      const f = loadJSON(UI_KEYS.feedback, {});
+      return f && typeof f === "object" && !Array.isArray(f) ? f : {};
+    })(),
+    responseStyle: normalizeStyle(loadJSON(UI_KEYS.responseStyle, DEFAULT_STYLE)),
     activeChatId: chats.some((c) => c.id === activeChatId) ? activeChatId : null,
     lowMoodCount: loadJSON(KEYS.lowMoodCount, 0),
     nudgeHistory: loadJSON(KEYS.nudgeHistory, []),
@@ -128,6 +145,9 @@ const PERSIST = {
   activeChatId: UI_KEYS.activeChat,
   textSize: UI_KEYS.textSize,
   noticeSeen: UI_KEYS.noticeSeen,
+  pinnedChats: UI_KEYS.pinnedChats,
+  feedback: UI_KEYS.feedback,
+  responseStyle: UI_KEYS.responseStyle,
   // theme is saved by setThemePref (null = system), not here.
 };
 
@@ -228,14 +248,27 @@ export const actions = {
       chats: getState().chats.map((c) => (c.id === id ? { ...c, title: clean || undefined } : c)),
     });
   },
-  clearChats: () => setState({ chats: [], activeChatId: null }),
+  clearChats: () => setState({ chats: [], activeChatId: null, pinnedChats: [], feedback: {} }),
+  togglePin: (id) => setState({ pinnedChats: togglePin(getState().pinnedChats, id) }),
+  /** Thumbs up / down on a bot reply. Same value again removes it. Local only. */
+  setFeedback: (messageId, value) => {
+    const next = { ...getState().feedback };
+    if (next[messageId] === value) delete next[messageId];
+    else next[messageId] = value;
+    setState({ feedback: next });
+    return next[messageId] ?? null;
+  },
+  setResponseStyle: (patch) => setState({ responseStyle: normalizeStyle({ ...getState().responseStyle, ...patch }) }),
   setTextSize: (size) => setState({ textSize: TEXT_SCALE[size] ? size : "medium" }),
   acknowledgeNotice: () => setState({ noticeSeen: true }),
   deleteChat: (id) => {
     const s = getState();
+    const gone = new Set(s.chats.find((c) => c.id === id)?.messages.map((m) => m.id) ?? []);
     setState({
       chats: s.chats.filter((c) => c.id !== id),
       activeChatId: s.activeChatId === id ? null : s.activeChatId,
+      pinnedChats: s.pinnedChats.filter((p) => p !== id),
+      feedback: Object.fromEntries(Object.entries(s.feedback).filter(([mid]) => !gone.has(mid))),
     });
   },
 
