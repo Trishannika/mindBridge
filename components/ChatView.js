@@ -71,6 +71,7 @@ async function sendMessage(text, setPendingChatId) {
   // Messages the rules block (serious phrases) never leave the browser.
   const lang = st.lang;
   let reply;
+  let fallback = false;
   if (userMsg.blockGemini) {
     reply = blockedReply(lang);
   } else {
@@ -79,6 +80,8 @@ async function sendMessage(text, setPendingChatId) {
     } catch {
       reply = demoReply(lang);
     }
+    // getReply returns the fixed demo reply when Gemini did not answer.
+    fallback = reply === demoReply(lang);
   }
 
   // The nudge waits (max 3 s) for optional wording from /api/nudge, then shows.
@@ -86,6 +89,7 @@ async function sendMessage(text, setPendingChatId) {
     id: newId(),
     role: "bot",
     text: reply,
+    ...(fallback ? { fallback: true } : {}),
     nudge: nudge ? { id: nudge.id, choice: null, pending: true } : null,
   };
   actions.updateMessages(chatId, (list) => [...list, botMsg]);

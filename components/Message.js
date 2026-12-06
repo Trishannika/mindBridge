@@ -27,6 +27,9 @@ export function BotMessage({ message, lang, t, onChoice }) {
       <div className="min-w-0 flex-1">
         <span className="sr-only">{t.bot}: </span>
         <p className="whitespace-pre-wrap break-words leading-relaxed">{sanitize(message.text)}</p>
+        {message.fallback && (
+          <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">{t.fallbackNote}</p>
+        )}
         {message.nudge && !message.nudge.pending && (
           <NudgeCard
             messageId={message.id}
