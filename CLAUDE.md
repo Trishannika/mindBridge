@@ -1,0 +1,75 @@
+@AGENTS.md
+
+# mindbridge-companion: project rules
+
+## Purpose
+- Design demonstration of a proactive, rule-based nudge companion (CSE 400 thesis, HCI study on AI chatbot dependency among Bangladeshi undergraduate students).
+- Not clinical. Not a diagnosis tool.
+
+## Stack
+- Next.js (JavaScript, App Router) + Tailwind CSS.
+- Node API routes.
+- MongoDB Atlas.
+- Gemini free API.
+
+## Architecture
+- Rules run in the browser and decide which nudge appears. Gemini never decides this.
+- The nudge card is rendered by our app as a separate component below the bot reply. It is never part of Gemini's answer text.
+- Session time and local hour come from the browser timer and clock. Gemini does not know them.
+- Gemini answers study questions (Phase 3). It receives only the last 10 sanitized messages (max 1000 characters each), never the full history. Messages with serious phrases are never sent to Gemini (checked in the browser AND on the server).
+- Chat history is in localStorage only.
+- All nudge texts live only in `data/nudgeTexts.js`. All trigger logic lives only in `lib/triggers.js`.
+- How to add a trigger: see `docs/ADDING_A_TRIGGER.md`.
+
+## Nudge logic
+- Rules (`lib/rules.js` + `lib/triggers.js`) decide which nudge appears.
+- For nudges, Gemini only lightly rewords the approved text from `data/nudgeTexts.js` (`/api/nudge`). It receives only the trigger id's approved text, never chat text.
+- Always keep a fallback: the approved text is shown if rewording fails, is invalid, or takes longer than 3 seconds.
+
+## Gemini (Phase 3)
+- Server only: `lib/gemini.js`, `lib/rateLimit.js`, `app/api/chat/route.js`, `app/api/nudge/route.js`. Never import `lib/gemini.js` from a client component.
+- Browser calls only our API routes (`lib/chatProvider.js`). Never call Gemini from the browser.
+- Env: `GEMINI_API_KEY`, `GEMINI_MODEL` (model name only from env, never hard-coded), `GEMINI_ENABLED` (must be `"true"`), `GEMINI_REWORD_NUDGES` (default `"true"`).
+- `/api/chat`: validates input (max 10 messages, max 1000 characters, last one from the user), rate limit 20/min per IP, server-side serious-phrase block, 15 s timeout, `filterReply()` drops medicine/treatment words. Any failure returns a fallback flag; the browser then shows the fixed demo reply.
+- `/api/nudge`: only the four known trigger ids, 4 s timeout, output under 200 characters with no banned words, otherwise the approved text unchanged.
+- Logging: only `[gemini] chat|nudge failed: status=<code>`. Never log message text, prompts, replies, IPs, or the API key.
+- Banned-word lists and `SYSTEM_INSTRUCTION` live in `lib/gemini.js`.
+
+## Content limits
+- Never diagnose, label, or score a person.
+- No advice.
+- Never suggest medicine or treatment.
+- No causal claims (for example "AI use causes low mood").
+
+## Nudge card
+- Every nudge card has three buttons: thanks / not now / why did I see this.
+
+## Privacy and data
+- Never store chat text, names, or identifiers on the server or in the database.
+- Store only anonymous `nudge_events`: anonymous session id, trigger, shown, choice, time.
+- Chat history lives in browser localStorage only.
+- Send Gemini at most the last 10 sanitized messages for a chat reply, and only the approved nudge text (no chat text) for nudge rewording.
+- Sanitize names, phone numbers, and addresses first (`lib/sanitizer.js`).
+
+## Secrets
+- `GEMINI_API_KEY` stays on the server only.
+- Never use `NEXT_PUBLIC_` for secrets.
+- Do not enable billing.
+- Never create `.env.local` with real values. Use `.env.local.example` as the template.
+
+## Demo data
+- Demo and Insights use fictional personas and demo data only (`data/personas.js`).
+- No real student text goes to Gemini.
+
+## Support page
+- Only helplines the project owner has verified.
+- The UAP DSW number, hours, and room stay EMPTY until the project owner provides them.
+- Never invent a phone number.
+
+## UI
+- UI language: Bangla and English.
+
+## Workflow
+- Work phase by phase. Do not start the next phase unless the project owner says so.
+- Phases: 1 Setup, 2 Chat + Rules + Fallback, 3 Gemini route, 4 MongoDB + Insights, 5 Demo mode + Support + Privacy, 6 Slides + Recording.
+- Do not run `git commit`. The project owner commits.

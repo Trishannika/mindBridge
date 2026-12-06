@@ -1,0 +1,35 @@
+@import "tailwindcss";
+
+/* Dark mode follows the .dark class on <html> (set by the theme toggle). */
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme inline {
+  --font-sans: var(--font-inter), var(--font-bengali), ui-sans-serif, system-ui, sans-serif;
+}
+
+/* Comfortable base size: 17px, 18px on large screens and projectors. */
+html {
+  font-size: 106.25%;
+}
+@media (min-width: 1536px) {
+  html {
+    font-size: 112.5%;
+  }
+}
+
+body {
+  @apply bg-white font-sans text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100;
+}
+
+html.dark {
+  color-scheme: dark;
+}
+
+/* Visible keyboard focus everywhere. */
+:focus-visible {
+  outline: 2px solid var(--color-teal-600);
+  outline-offset: 2px;
+}
+.dark :focus-visible {
+  outline-color: var(--color-teal-400);
+}
