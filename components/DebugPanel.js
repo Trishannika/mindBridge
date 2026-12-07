@@ -18,11 +18,11 @@ export default function DebugPanel() {
 
   const realSessionMinutes = Math.floor((now - s.sessionStart) / 60000);
   const input =
-    "w-16 rounded-md border border-zinc-300 bg-white px-1.5 py-0.5 dark:border-zinc-700 dark:bg-zinc-900";
+    "w-16 rounded-md border border-line bg-surface px-1.5 py-0.5";
 
   return (
-    <details className="rounded-xl border border-dashed border-violet-400 px-3 py-2 text-xs dark:border-violet-500">
-      <summary className="cursor-pointer select-none font-semibold text-violet-800 dark:text-violet-300">
+    <details className="rounded-xl border border-dashed border-accent px-3 py-2 text-xs">
+      <summary className="cursor-pointer select-none font-semibold text-accent">
         Debug (?debug=1)
       </summary>
       <div className="mt-2 flex flex-col gap-2">
@@ -49,7 +49,7 @@ export default function DebugPanel() {
             className={input}
           />
         </label>
-        <p className="text-zinc-600 dark:text-zinc-400">
+        <p className="text-muted">
           Real session: {realSessionMinutes} min · low-mood phrase count: {s.lowMoodCount} · nudges
           shown: {s.nudgeHistory.length}. Leave a field empty to use the real value.
         </p>

@@ -1,12 +1,13 @@
 "use client";
 
 // components/Sidebar.js
-// Logo + "MindBridge" wordmark and collapse button, New chat, search, past chats (localStorage) grouped by date
+// Logo + "MindVero" wordmark and collapse button, New chat, search, past chats (localStorage) grouped by date
 // with a "..." menu per chat (Rename, Pin, Export, Delete with confirm) and a
 // "Pinned" group above Today, then a
 // bottom area with page links and a Settings popover (language, theme,
 // statistics switch). The ?debug=1 panel shows at the bottom when enabled.
 
+import { Skeleton } from "./Skeleton.js";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -14,6 +15,7 @@ import {
   ChartColumn,
   Download,
   Ellipsis,
+  Info,
   LifeBuoy,
   LogIn,
   LogOut,
@@ -42,7 +44,7 @@ import { personas } from "../data/personas.js";
 const DEMO_ONLY = process.env.NEXT_PUBLIC_DEMO_ONLY === "true";
 
 
-/** Who is signed in: the email, or "Demo: Rafi". */
+/** Who is signed in: the email, or "Demo: Trisha". */
 function AccountBox({ account, lang, t }) {
   const router = useRouter();
   /** Logs out. The chats stay in this browser (under this account's key). */
@@ -55,7 +57,13 @@ function AccountBox({ account, lang, t }) {
     actions.setAccount(null);
     router.push("/login");
   }
-  if (account === undefined) return <div className="h-9" aria-hidden />;
+  if (account === undefined)
+    return (
+      <div className="flex h-9 flex-col justify-center gap-1.5 px-2.5" aria-hidden>
+        <Skeleton className="h-2.5 w-16" />
+        <Skeleton className="h-3 w-28" />
+      </div>
+    );
   if (account === null) {
     return (
       <Link href="/login" className={`${itemBase} text-fg/90 hover:bg-hover`}>
@@ -87,6 +95,7 @@ function AccountBox({ account, lang, t }) {
 }
 
 const NAV = [
+  { key: "welcome", Icon: Info },
   { key: "support", Icon: LifeBuoy },
   { key: "privacy", Icon: ShieldCheck },
   { key: "insights", Icon: ChartColumn },
@@ -172,7 +181,7 @@ function ChatMenu({ title, pinned, t, onRename, onPin, onExport, onDelete }) {
           role="menu"
           aria-label={t.chatOptions(title)}
           style={{ top: pos.top, left: pos.left }}
-          className="fixed z-50 w-[200px] rounded-card border border-line bg-surface p-1 shadow-[0_8px_24px_rgb(0_0_0/0.1)]"
+          className="fixed z-50 w-[200px] rounded-card border border-line bg-surface p-1 shadow-md"
         >
           <button type="button" role="menuitem" className={item} onClick={run(onRename)}>
             <Pencil className="h-4 w-4 text-muted" strokeWidth={1.75} aria-hidden />
@@ -194,7 +203,7 @@ function ChatMenu({ title, pinned, t, onRename, onPin, onExport, onDelete }) {
           <button
             type="button"
             role="menuitem"
-            className={`${item} text-rose-700 hover:bg-rose-50 focus:bg-rose-50 dark:text-rose-300 dark:hover:bg-rose-950/40 dark:focus:bg-rose-950/40`}
+            className={`${item} text-danger hover:bg-danger-soft focus:bg-danger-soft`}
             onClick={run(onDelete)}
           >
             <Trash2 className="h-4 w-4" strokeWidth={1.75} aria-hidden />

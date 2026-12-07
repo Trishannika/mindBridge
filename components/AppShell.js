@@ -23,10 +23,12 @@ import { CommandPalette, ShortcutsDialog } from "./CommandPalette.js";
 import { stopActiveRequest } from "./requestControl.js";
 import Sidebar from "./Sidebar.js";
 import { UI } from "./uiText.js";
-import { TEXT_SCALE, actions, useAppState } from "./appStore.js";
+import { TEXT_SCALE, actions, chatTitle, useAppState } from "./appStore.js";
 
 const DESKTOP = "(min-width: 1024px)";
 export const AUTH_PAGES = ["/login", "/register"];
+// Full-width pages without the sidebar (the Welcome / About page still knows who is signed in).
+const BARE_PAGES = [...AUTH_PAGES, "/welcome"];
 
 function subscribeDesktop(callback) {
   const mq = window.matchMedia(DESKTOP);
@@ -56,7 +58,14 @@ export default function AppShell({ children }) {
 
   useEffect(() => {
     if (!s.hydrated) return;
-    document.documentElement.classList.toggle("dark", s.theme === "dark");
+    const root = document.documentElement;
+    // Smooth theme switch (180ms colour fade), only when the theme really changes.
+    const changing = root.classList.contains("dark") !== (s.theme === "dark");
+    if (changing && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      root.classList.add("theme-anim");
+      window.setTimeout(() => root.classList.remove("theme-anim"), 220);
+    }
+    root.classList.toggle("dark", s.theme === "dark");
     document.documentElement.lang = s.lang;
     document.documentElement.style.setProperty("--ui-scale", String(TEXT_SCALE[s.textSize] ?? 1));
   }, [s.hydrated, s.theme, s.lang, s.textSize]);
@@ -147,8 +156,11 @@ export default function AppShell({ children }) {
   }
 
   const sidebarExpanded = isDesktop ? !s.sidebarCollapsed : open;
+  // Top bar: the open conversation's title (and "Demo" for seeded demo chats).
+  const topChat = pathname === "/" ? s.chats.find((c) => c.id === s.activeChatId && c.messages.length > 0) : null;
+  const topTitle = topChat ? chatTitle(topChat, t.newChat) : "";
 
-  if (authPage) {
+  if (BARE_PAGES.includes(pathname)) {
     return (
       <div className="min-h-dvh bg-app text-fg">
         {children}
@@ -163,7 +175,7 @@ export default function AppShell({ children }) {
         <div
           aria-hidden="true"
           onClick={close}
-          className="fixed inset-0 z-30 bg-black/40 lg:hidden"
+          className="fixed inset-0 z-30 bg-overlay lg:hidden"
         />
       )}
 
@@ -197,10 +209,21 @@ export default function AppShell({ children }) {
             <PanelLeft className="h-4 w-4" aria-hidden />
           </button>
           <div className="flex min-w-0 flex-1 items-center gap-2 pl-1">
-            {/* The sidebar already shows the wordmark when it is open on desktop. */}
-            <span className={`text-body font-medium text-fg/80 ${s.sidebarCollapsed ? "" : "lg:hidden"}`}>MindBridge</span>
+            {topChat ? (
+              <>
+                {topChat.seed && (
+                  <span className="shrink-0 rounded-full border border-line px-2 text-caption font-medium text-muted">{t.account.demoBadge}</span>
+                )}
+                <span className="min-w-0 truncate text-item font-medium text-fg" title={topTitle}>
+                  {topTitle}
+                </span>
+              </>
+            ) : (
+              // The sidebar already shows the wordmark when it is open on desktop.
+              <span className={`text-item font-medium text-fg/80 ${s.sidebarCollapsed ? "" : "lg:hidden"}`}>MindVero</span>
+            )}
             {config && (
-              <span className="hidden truncate rounded-full border border-line px-2 py-px text-caption text-muted sm:inline">
+              <span className="hidden shrink-0 truncate rounded-full border border-line px-2 py-px text-caption text-muted xl:inline">
                 {config.modelLabel}
               </span>
             )}
@@ -210,11 +233,12 @@ export default function AppShell({ children }) {
               type="button"
               onClick={() => actions.openGuides(null)}
               aria-haspopup="dialog"
+              title={t.account.guidesButton}
               className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-control bg-accent-soft px-2.5 text-label font-medium text-accent transition-opacity hover:opacity-80"
             >
               <ListChecks className="h-4 w-4" strokeWidth={1.75} aria-hidden />
-              <span className="hidden sm:inline">{t.account.guidesButton}</span>
-              <span className="sr-only sm:hidden">{t.account.guidesButton}</span>
+              <span className="hidden xl:inline">{t.account.guidesButton}</span>
+              <span className="sr-only xl:hidden">{t.account.guidesButton}</span>
             </button>
           )}
           {pathname === "/" && (
@@ -229,18 +253,19 @@ export default function AppShell({ children }) {
               }`}
             >
               <History className="h-4 w-4" strokeWidth={1.75} aria-hidden />
-              <span className="hidden sm:inline">{t.temporary}</span>
-              <span className="sr-only sm:hidden">{t.temporary}</span>
+              <span className="hidden xl:inline">{t.temporary}</span>
+              <span className="sr-only xl:hidden">{t.temporary}</span>
             </button>
           )}
           {pathname !== "/support" && (
             <Link
               href="/support"
+              title={t.nav.support}
               className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-control border border-line bg-subtle px-2.5 text-label font-medium text-fg/90 transition-colors hover:bg-hover"
             >
               <LifeBuoy className="h-4 w-4 text-muted" strokeWidth={1.75} aria-hidden />
-              <span className="hidden sm:inline">{t.nav.support}</span>
-              <span className="sr-only sm:hidden">{t.nav.support}</span>
+              <span className="hidden xl:inline">{t.nav.support}</span>
+              <span className="sr-only xl:hidden">{t.nav.support}</span>
             </Link>
           )}
         </header>

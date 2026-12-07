@@ -18,7 +18,7 @@ const TEXT = {
     calm: "No pressure. You can close this page any time.",
     trust:
       "Talking with someone you trust, such as a friend, family member or teacher, can also help.",
-    notClinical: "MindBridge Companion is not a clinical tool and not a medical or counselling service.",
+    notClinical: "MindVero Companion is not a clinical tool and not a medical or counselling service.",
     emergencyTitle: "In an emergency",
     emergencyText: "If you or someone else is in immediate danger, call",
     listTitle: "People you can talk to",
@@ -32,7 +32,7 @@ const TEXT = {
     title: "সাহায্য",
     calm: "কোনো চাপ নেই। যেকোনো সময় এই পাতা বন্ধ করতে পারো।",
     trust: "বিশ্বাস করো এমন কারও সঙ্গে, যেমন বন্ধু, পরিবারের কেউ বা শিক্ষকের সঙ্গে কথা বলাও সাহায্য করতে পারে।",
-    notClinical: "মাইন্ডব্রিজ কম্প্যানিয়ন কোনো ক্লিনিক্যাল টুল নয়, চিকিৎসা বা কাউন্সেলিং সেবাও নয়।",
+    notClinical: "মাইন্ড ভেরো কম্প্যানিয়ন কোনো ক্লিনিক্যাল টুল নয়, চিকিৎসা বা কাউন্সেলিং সেবাও নয়।",
     emergencyTitle: "জরুরি অবস্থায়",
     emergencyText: "তুমি বা অন্য কেউ এখনই বিপদে থাকলে কল করো",
     listTitle: "যাঁদের সঙ্গে কথা বলতে পারো",
@@ -56,7 +56,7 @@ export default function SupportPage() {
 
       <section
         aria-labelledby="emergency-heading"
-        className="mt-6 rounded-card border border-rose-200 bg-rose-50 p-4 text-rose-950 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-50"
+        className="mt-6 rounded-card border border-danger-line bg-danger-soft p-4 text-fg"
       >
         <h2 id="emergency-heading" className="font-semibold">{t.emergencyTitle}</h2>
         <p className="mt-1">

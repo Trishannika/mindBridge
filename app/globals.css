@@ -27,6 +27,35 @@
   --code-bg: #f8fafc;
   --code-text: #0f172a;
 
+  /* Pass 3 tokens. Names from the design brief; the older names above stay as
+     aliases so existing classes keep working:
+       background = --app-bg, surface = --surface, surface-2 = --subtle,
+       border = --border, text = --text, text-muted = --muted,
+       primary text/links = --accent (indigo). */
+  --surface-2: var(--subtle);
+  --primary: #4f46e5; /* filled buttons: white text 6.3:1 */
+  --primary-hover: #4338ca; /* 7.9:1 */
+  --primary-fg: #ffffff;
+  --primary-soft: var(--accent-soft);
+  --sky: #0284c7; /* accent (sky): 4.1:1 on white, icons and large text only */
+  --danger: #b91c1c; /* 6.5:1 on white */
+  --danger-hover: #991b1b;
+  /* Filled destructive buttons, both themes: white text 6.5:1. */
+  --danger-fill: #b91c1c;
+  --danger-fill-hover: #991b1b;
+  --danger-soft: #fef2f2;
+  --danger-line: #fecaca;
+  --overlay: rgb(15 23 42 / 0.4);
+  --toast-bg: #111827;
+  --toast-fg: #ffffff;
+  --glow-1: rgb(79 70 229 / 0.09);
+  --glow-2: rgb(14 165 233 / 0.05);
+  --scrollbar: #d4d8de;
+  --scrollbar-hover: #b3b9c2;
+  --shadow-sm-value: 0 1px 2px rgb(15 23 42 / 0.06);
+  --shadow-md-value: 0 8px 24px rgb(15 23 42 / 0.08);
+  --shadow-lg-value: 0 16px 48px rgb(15 23 42 / 0.16);
+
   /* Type scale multipliers: Settings > Text size (--ui-scale, set on <html>)
      and the language (Bangla glyphs look smaller, so Bangla is 16/15 larger). */
   --lang-scale: 1;
@@ -60,6 +89,22 @@ html[lang="bn"] {
   --input-shadow: 0 1px 2px rgb(0 0 0 / 0.3);
   --code-bg: #10161d;
   --code-text: #e6eaf0;
+  /* Filled buttons keep #4f46e5 in dark too: white on #818cf8 is only 2.9:1. */
+  --sky: #38bdf8; /* 8.9:1 on the dark background */
+  --danger: #fca5a5; /* 9.2:1 on the dark background */
+  --danger-hover: #fecaca;
+  --danger-soft: rgb(127 29 29 / 0.28);
+  --danger-line: #7f1d1d;
+  --overlay: rgb(0 0 0 / 0.55);
+  --toast-bg: #e6e8eb;
+  --toast-fg: #111827;
+  --glow-1: rgb(129 140 248 / 0.1);
+  --glow-2: rgb(56 189 248 / 0.05);
+  --scrollbar: #2b3440;
+  --scrollbar-hover: #3b4654;
+  --shadow-sm-value: 0 1px 2px rgb(0 0 0 / 0.3);
+  --shadow-md-value: 0 8px 24px rgb(0 0 0 / 0.35);
+  --shadow-lg-value: 0 16px 48px rgb(0 0 0 / 0.5);
   color-scheme: dark;
 }
 
@@ -80,6 +125,21 @@ html[lang="bn"] {
   --color-ring: var(--ring);
   --color-code: var(--code-bg);
   --color-code-fg: var(--code-text);
+  --color-surface-2: var(--surface-2);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-fg: var(--primary-fg);
+  --color-primary-soft: var(--primary-soft);
+  --color-sky: var(--sky);
+  --color-danger: var(--danger);
+  --color-danger-hover: var(--danger-hover);
+  --color-danger-soft: var(--danger-soft);
+  --color-danger-fill: var(--danger-fill);
+  --color-danger-fill-hover: var(--danger-fill-hover);
+  --color-danger-line: var(--danger-line);
+  --color-overlay: var(--overlay);
+  --color-toast: var(--toast-bg);
+  --color-toast-fg: var(--toast-fg);
 
   /* Type scale (4px grid). Nothing above 20px except the greeting (30px). */
   --text-caption: calc(12px * var(--fs));
@@ -97,12 +157,20 @@ html[lang="bn"] {
   --text-hero: calc(30px * var(--fs));
   --text-hero--line-height: 1.25;
 
+  /* Radius scale: control 8, card 12, bubble 18, input 24, pill full. */
   --radius-control: 8px;
   --radius-card: 12px;
   --radius-bubble: 18px;
   --radius-input: 24px;
 
+  /* Shadow scale: sm (inputs, chips), md (popovers, menus), lg (modals, panels). */
   --shadow-input: var(--input-shadow);
+  --shadow-sm: var(--shadow-sm-value);
+  --shadow-md: var(--shadow-md-value);
+  --shadow-lg: var(--shadow-lg-value);
+
+  /* One spacing scale: Tailwind's 4px grid (p-1 = 4px ... p-8 = 32px). */
+  --spacing: 4px;
 }
 
 /* Gradients: only for the logo tile, send button, greeting text, the faint
@@ -161,6 +229,34 @@ html[lang="bn"] {
   h2,
   h3 {
     letter-spacing: -0.01em;
+  }
+
+  /* Thin custom scrollbars, token colours. */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar) transparent;
+  }
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--scrollbar);
+    border-radius: 999px;
+    border: 3px solid transparent;
+    background-clip: padding-box;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: var(--scrollbar-hover);
+  }
+
+  /* Smooth theme switch: colours ease for 180ms (off with reduced motion). */
+  html.theme-anim,
+  html.theme-anim * {
+    transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease !important;
   }
 
   /* Visible keyboard focus everywhere, accent at 40%. In the base layer, so

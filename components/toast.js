@@ -49,7 +49,7 @@ export function Toaster() {
       {list.map((item) => (
         <div
           key={item.id}
-          className="rounded-control bg-[#111827] px-3 py-1.5 text-item text-white shadow-lg dark:bg-[#e6e8eb] dark:text-[#111827]"
+          className="rounded-control bg-toast px-3 py-1.5 text-item text-toast-fg shadow-lg"
         >
           {t.toast[item.key] ?? item.key}
         </div>

@@ -109,7 +109,7 @@ The refusal categories show no nudge card. Wording that mixes categories goes to
 
 ## Persona demos (seeded conversations)
 
-- **What they are:** after a persona login (Rafi, Nusrat, Tamim), the sidebar holds pre-written, read-only conversations from `data/personaDemos.js`. The first one opens at once.
+- **What they are:** after a persona login (Trisha, Karima, Tanim), the sidebar holds pre-written, read-only conversations from `data/personaDemos.js`. The first one opens at once.
 - **Nothing is generated:** nothing is sent to Gemini, `/api/chat`, `/api/nudge` or telemetry to show them.
 - **Cards and replies come from the data files:** nudge cards are the real `NudgeCard`, filled from `data/nudgeTexts.js`. Fixed replies come from `data/scriptedReplies.js` and `data/safetyReplies.js`. Edits to these files appear in the demos automatically.
 - **References are checked:** `lib/personaDemos.js` throws during `next build` and `node --test` if a referenced id does not exist.
@@ -118,16 +118,16 @@ The refusal categories show no nudge card. Wording that mixes categories goes to
 
 | Persona | Conversation (language) | Guidelines shown |
 | ------- | ----------------------- | ---------------- |
-| Rafi | Late-night DBMS revision (BN) | G9 |
-| Rafi | Just give me the answer (EN) | G2, G8 |
-| Rafi | A heavy week, check-in skipped (BN) | G1, G6 |
-| Nusrat | Exam stress (BN) | G1, G4, G5, G6 |
-| Nusrat | "Only you understand me" (EN) | G5, G7 |
-| Nusrat | A Bangla-only conversation (BN) | G8, G10 |
-| Nusrat | A serious moment, safe reply (EN) | G4 |
-| Tamim | Sharing notes and a photo (BN) | G3 |
-| Tamim | A medicine question (BN) | G11 |
-| Tamim | "Am I depressed?" and "Are you human?" (EN) | G6, G12 |
+| Trisha | Late-night DBMS revision (BN) | G9 |
+| Trisha | Just give me the answer (EN) | G2, G8 |
+| Trisha | A heavy week, check-in skipped (BN) | G1, G6 |
+| Karima | Exam stress (BN) | G1, G4, G5, G6 |
+| Karima | "Only you understand me" (EN) | G5, G7 |
+| Karima | A Bangla-only conversation (BN) | G8, G10 |
+| Karima | A serious moment, safe reply (EN) | G4 |
+| Tanim | Sharing notes and a photo (BN) | G3 |
+| Tanim | A medicine question (BN) | G11 |
+| Tanim | "Am I depressed?" and "Are you human?" (EN) | G6, G12 |
 
 Tests: `lib/personaDemos.test.mjs` checks:
 - G1 to G12 are all covered;
@@ -147,4 +147,4 @@ Tests: `lib/personaDemos.test.mjs` checks:
 - Guideline rules are keyword based too. A message that mixes a study question with distress words gets the fixed distress reply and no study answer; the user can ask again.
 - The why texts for G7, G11 and G12 carry no survey figures yet (TODO for the research team).
 - The auth rate limit is in memory per server instance, so it resets on restart. A logged-out device still holds that account's chats in localStorage until they are cleared.
-- **Not a crisis service.** MindBridge cannot assess risk or respond to an emergency. It only points to 999 and to people who can listen.
+- **Not a crisis service.** MindVero cannot assess risk or respond to an emergency. It only points to 999 and to people who can listen.

@@ -8,6 +8,7 @@
 // Range: last 7 / 14 / 30 days (Bangladesh calendar days).
 // The CSV download is built in the browser from the numbers on this page.
 
+import { Skeleton } from "../../components/Skeleton.js";
 import { useCallback, useEffect, useId, useState } from "react";
 import { Download } from "lucide-react";
 import { useAppState } from "../../components/appStore.js";
@@ -271,7 +272,7 @@ export default function InsightsPage() {
     );
     const a = document.createElement("a");
     a.href = url;
-    a.download = `mindbridge-insights-${dataset}-${days}d.csv`;
+    a.download = `mindvero-insights-${dataset}-${days}d.csv`;
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -340,7 +341,15 @@ export default function InsightsPage() {
         className="mt-6"
       >
         {result.status === "loading" && (
-          <p className="text-item text-muted">{t.loading}</p>
+          <div>
+            <p className="sr-only">{t.loading}</p>
+            <div className="grid gap-3 sm:grid-cols-3">
+              {[0, 1, 2].map((i) => (
+                <Skeleton key={i} className="h-20 rounded-card" />
+              ))}
+            </div>
+            <Skeleton className="mt-4 h-48 rounded-card" />
+          </div>
         )}
 
         {result.status === "error" && (
@@ -585,7 +594,7 @@ function DailyChart({ series, days, total, t, lang }) {
           {point && (
             <div
               role="status"
-              className="pointer-events-none absolute top-0 z-10 w-max max-w-[240px] -translate-x-1/2 rounded-control border border-line bg-surface px-2.5 py-1.5 text-caption shadow-[0_4px_16px_rgb(0_0_0/0.08)]"
+              className="pointer-events-none absolute top-0 z-10 w-max max-w-[240px] -translate-x-1/2 rounded-control border border-line bg-surface px-2.5 py-1.5 text-caption shadow-md"
               style={{
                 left: `${Math.min(80, Math.max(20, ((pad.l + slot * active + slot / 2) / W) * 100))}%`,
               }}

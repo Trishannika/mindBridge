@@ -1,4 +1,4 @@
-# mindbridge-companion
+# mindvero-companion
 
 ## Purpose
 

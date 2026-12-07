@@ -17,8 +17,8 @@ const bengali = Hind_Siliguri({
 });
 
 export const metadata = {
-  title: "MindBridge Companion",
-  description: "MindBridge Companion: a study helper with gentle, rule-based nudges. Not a medical or counselling service.",
+  title: "MindVero Companion",
+  description: "MindVero Companion: a study helper with gentle, rule-based nudges. Not a medical or counselling service.",
 };
 
 // Sets the saved theme, language and text size before first paint (no flash).

@@ -18,17 +18,17 @@
 //
 // Bump DEMO_SEED_VERSION after editing this file: browsers re-seed on load.
 
-export const DEMO_SEED_VERSION = 1;
+export const DEMO_SEED_VERSION = 2; // 2: personas renamed (Trisha, Karima, Tanim)
 
 // One line per persona for the login cards (fictional).
 export const personaSummaries = {
-  rafi: { en: "Late nights, heavy study", bn: "গভীর রাত, অনেক পড়া" },
-  nusrat: { en: "Exam stress, low mood", bn: "পরীক্ষার চাপ, মন খারাপ" },
-  tamim: { en: "Privacy and boundaries", bn: "গোপনীয়তা ও সীমারেখা" },
+  trisha: { en: "Late nights, heavy study", bn: "গভীর রাত, অনেক পড়া" },
+  karima: { en: "Exam stress, low mood", bn: "পরীক্ষার চাপ, মন খারাপ" },
+  tanim: { en: "Privacy and boundaries", bn: "গোপনীয়তা ও সীমারেখা" },
 };
 
 export const personaDemos = {
-  rafi: [
+  trisha: [
     {
       id: "late-night-dbms",
       lang: "bn",
@@ -92,7 +92,7 @@ export const personaDemos = {
     },
   ],
 
-  nusrat: [
+  karima: [
     {
       id: "exam-stress",
       lang: "bn",
@@ -150,7 +150,7 @@ export const personaDemos = {
     },
   ],
 
-  tamim: [
+  tanim: [
     {
       id: "sharing-notes",
       lang: "bn",

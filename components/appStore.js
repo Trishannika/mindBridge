@@ -23,7 +23,7 @@ import { togglePin } from "../lib/chatTools.js";
 import { sanitize } from "../lib/sanitizer.js";
 import { isOptedIn, setOptIn } from "../lib/telemetry.js";
 import { EMPTY_SESSION, loadSession, saveSession } from "../lib/sessionState.js";
-import { chatsKeyFor, isChatsKey } from "../lib/chatKeys.js";
+import { chatsKeyFor, isChatsKey, migrateLegacyDemoKey } from "../lib/chatKeys.js";
 import { DEMO_SEED_VERSION, firstSeedChatId, mergeSeeds, needsReseed, seedVersionKey } from "../lib/personaDemos.js";
 
 export const UI_KEYS = {
@@ -113,6 +113,14 @@ function systemTheme() {
  */
 function loadChats(key, account) {
   if (!key) return [];
+  // Chats saved under a persona's old id (before the rename) move over once.
+  if (account?.kind === "demo") {
+    try {
+      migrateLegacyDemoKey(window.localStorage, account.personaId);
+    } catch {
+      // storage blocked
+    }
+  }
   let chats = loadJSON(key, null);
   if (account?.kind === "demo" && needsReseed(chats, loadJSON(seedVersionKey(key), 0))) {
     chats = mergeSeeds(chats, account.personaId);

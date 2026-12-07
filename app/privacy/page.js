@@ -14,7 +14,7 @@ import { deleteMyEvents, TELEMETRY_KEYS } from "../../lib/telemetry.js";
 const TEXT = {
   en: {
     title: "Privacy",
-    intro: "MindBridge Companion is a research prototype for a university thesis. It is not a medical or counselling service, it does not diagnose anyone, and it gives no treatment advice. Here is, in plain words, what happens with your data.",
+    intro: "MindVero Companion is a research prototype for a university thesis. It is not a medical or counselling service, it does not diagnose anyone, and it gives no treatment advice. Here is, in plain words, what happens with your data.",
     sections: [
       {
         title: "What stays in your browser",
@@ -69,7 +69,7 @@ const TEXT = {
   },
   bn: {
     title: "গোপনীয়তা",
-    intro: "মাইন্ডব্রিজ কম্প্যানিয়ন একটি বিশ্ববিদ্যালয় থিসিসের গবেষণা প্রোটোটাইপ। এটি কোনো চিকিৎসা বা কাউন্সেলিং সেবা নয়, কারও রোগনির্ণয় করে না এবং কোনো চিকিৎসার পরামর্শ দেয় না। তোমার তথ্যের কী হয়, সহজ ভাষায় নিচে দেওয়া হলো।",
+    intro: "মাইন্ড ভেরো কম্প্যানিয়ন একটি বিশ্ববিদ্যালয় থিসিসের গবেষণা প্রোটোটাইপ। এটি কোনো চিকিৎসা বা কাউন্সেলিং সেবা নয়, কারও রোগনির্ণয় করে না এবং কোনো চিকিৎসার পরামর্শ দেয় না। তোমার তথ্যের কী হয়, সহজ ভাষায় নিচে দেওয়া হলো।",
     sections: [
       {
         title: "যা তোমার ব্রাউজারেই থাকে",
@@ -170,20 +170,20 @@ export default function PrivacyPage() {
           <button
             type="button"
             onClick={() => setStage("confirm")}
-            className="mt-3 inline-flex h-8 items-center rounded-control border border-rose-300 px-3 text-item font-medium text-rose-700 hover:bg-rose-50 dark:border-rose-900 dark:text-rose-300 dark:hover:bg-rose-950/40"
+            className="mt-3 inline-flex h-8 items-center rounded-control border border-danger-line px-3 text-item font-medium text-danger hover:bg-danger-soft"
           >
             {t.deleteButton}
           </button>
         )}
 
         {stage === "confirm" && (
-          <div role="alertdialog" aria-labelledby="confirm-text" className="mt-3 rounded-card bg-rose-50 p-3 dark:bg-rose-950/40">
-            <p id="confirm-text" className="text-item font-medium text-rose-950 dark:text-rose-50">{t.confirm}</p>
+          <div role="alertdialog" aria-labelledby="confirm-text" className="mt-3 rounded-card bg-danger-soft p-3">
+            <p id="confirm-text" className="text-item font-medium text-fg">{t.confirm}</p>
             <div className="mt-2 flex flex-wrap gap-2">
               <button
                 type="button"
                 onClick={deleteEverything}
-                className="inline-flex h-8 items-center rounded-control bg-rose-700 px-3 text-item font-medium text-white hover:bg-rose-800"
+                className="inline-flex h-8 items-center rounded-control bg-danger-fill px-3 text-item font-medium text-primary-fg hover:bg-danger-fill-hover"
               >
                 {t.yes}
               </button>

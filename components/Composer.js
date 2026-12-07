@@ -234,7 +234,7 @@ export default function Composer({ onSend, onStop, pending, t, lang, config, onC
               </p>
             )}
             {error && (
-              <p role="alert" className="text-caption text-rose-700 dark:text-rose-300">
+              <p role="alert" className="text-caption text-danger">
                 {error}
               </p>
             )}
@@ -259,7 +259,7 @@ export default function Composer({ onSend, onStop, pending, t, lang, config, onC
               <div
                 role="menu"
                 aria-label={t.attach}
-                className="absolute bottom-full left-0 z-40 mb-2 w-72 rounded-card border border-line bg-surface p-1 shadow-[0_8px_24px_rgb(0_0_0/0.08)]"
+                className="absolute bottom-full left-0 z-40 mb-2 w-72 rounded-card border border-line bg-surface p-1 shadow-md"
               >
                 <button
                   type="button"
@@ -356,7 +356,7 @@ export default function Composer({ onSend, onStop, pending, t, lang, config, onC
 
           {value.length > COUNTER_FROM && (
             <span
-              className={`mb-1.5 shrink-0 text-caption tabular-nums ${tooLong ? "font-medium text-rose-700 dark:text-rose-300" : "text-muted"}`}
+              className={`mb-1.5 shrink-0 text-caption tabular-nums ${tooLong ? "font-medium text-danger" : "text-muted"}`}
             >
               {value.length}/{MAX_CHARS}
             </span>
@@ -378,7 +378,7 @@ export default function Composer({ onSend, onStop, pending, t, lang, config, onC
               disabled={!canSend}
               aria-label={t.send}
               className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition-[opacity,background-color] ${
-                canSend ? "bg-accent-gradient text-white hover:opacity-90" : "cursor-not-allowed bg-subtle text-muted"
+                canSend ? "bg-accent-gradient text-primary-fg hover:opacity-90" : "cursor-not-allowed bg-subtle text-muted"
               }`}
             >
               <ArrowUp className="h-4 w-4" strokeWidth={2.5} aria-hidden />
@@ -387,7 +387,7 @@ export default function Composer({ onSend, onStop, pending, t, lang, config, onC
         </div>
 
         {tooLong && (
-          <p id="chat-input-limit" role="alert" className="px-4 pb-2 text-caption text-rose-700 dark:text-rose-300">
+          <p id="chat-input-limit" role="alert" className="px-4 pb-2 text-caption text-danger">
             {t.tooLong(MAX_CHARS)}
           </p>
         )}

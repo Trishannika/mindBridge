@@ -9,7 +9,8 @@
 // No network.
 
 import { useEffect, useRef } from "react";
-import { X } from "lucide-react";
+import { ArrowRight, X } from "lucide-react";
+import Link from "next/link";
 import { guidelines, SURVEY_TAG } from "../data/guidelines.js";
 import { personaCoverage } from "../lib/personaDemos.js";
 import { UI } from "./uiText.js";
@@ -43,12 +44,12 @@ export default function GuidelinesPanel() {
 
   return (
     <>
-      <div aria-hidden="true" onClick={() => actions.closeGuides()} className="fixed inset-0 z-50 bg-black/30" />
+      <div aria-hidden="true" onClick={() => actions.closeGuides()} className="fixed inset-0 z-50 bg-overlay" />
       <aside
         role="dialog"
         aria-modal="true"
         aria-labelledby="guides-title"
-        className="fixed inset-y-0 right-0 z-50 flex w-full max-w-[400px] flex-col border-l border-line bg-surface shadow-[0_16px_48px_rgb(0_0_0/0.16)]"
+        className="fixed inset-y-0 right-0 z-50 flex w-full max-w-[400px] flex-col border-l border-line bg-surface shadow-lg"
       >
         <div className="flex h-[52px] shrink-0 items-center justify-between border-b border-line pl-5 pr-2">
           <h2 id="guides-title" className="text-heading font-semibold">
@@ -85,6 +86,14 @@ export default function GuidelinesPanel() {
                       <span className="whitespace-nowrap text-caption text-muted">({SURVEY_TAG[lang]})</span>
                     </p>
                   )}
+                  <Link
+                    href={`/welcome#${id.toLowerCase()}`}
+                    onClick={() => actions.closeGuides()}
+                    className="mt-2 inline-flex items-center gap-1 text-caption font-medium text-accent hover:underline"
+                  >
+                    {t.account.guidesAbout}
+                    <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+                  </Link>
                   <p className="mt-2 text-caption text-muted">{t.account.guidesShownIn}:</p>
                   <ul className="mt-1 flex flex-wrap gap-1.5">
                     {conversations.map((c) => (

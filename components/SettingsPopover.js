@@ -19,7 +19,9 @@ import { actions, useAppState } from "./appStore.js";
 
 function Segmented({ label, options, value, onChange }) {
   return (
-    <div role="group" aria-label={label} className="grid grid-flow-col gap-1 rounded-control bg-hover p-0.5">
+    // Equal columns that may shrink (min-w-0) with truncated labels: no
+    // horizontal scrollbar and no cut-off option, even with Large text.
+    <div role="group" aria-label={label} className="grid auto-cols-fr grid-flow-col gap-0.5 rounded-control bg-hover p-0.5">
       {options.map(({ value: v, label: l, Icon, lang }) => (
         <button
           key={v}
@@ -27,12 +29,13 @@ function Segmented({ label, options, value, onChange }) {
           lang={lang}
           onClick={() => onChange(v)}
           aria-pressed={value === v}
-          className={`inline-flex h-7 items-center justify-center gap-1.5 rounded-[6px] px-2 text-caption font-medium transition-colors ${
+          title={l}
+          className={`inline-flex h-7 min-w-0 items-center justify-center gap-1 rounded-[6px] px-1.5 text-caption font-medium transition-colors ${
             value === v ? "bg-surface text-fg shadow-sm" : "text-muted hover:text-fg"
           }`}
         >
-          {Icon && <Icon className="h-3.5 w-3.5" aria-hidden />}
-          {l}
+          {Icon && <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden />}
+          <span className="truncate">{l}</span>
         </button>
       ))}
     </div>
@@ -90,7 +93,7 @@ export default function SettingsPopover({ itemClass }) {
           id={panelId}
           role="dialog"
           aria-label={t.settings}
-          className="absolute bottom-full left-0 right-0 z-50 mb-2 max-h-[75vh] overflow-y-auto rounded-card border border-line bg-surface p-3 shadow-lg"
+          className="absolute bottom-full left-0 z-50 mb-2 w-[min(300px,calc(100vw-16px))] max-h-[75vh] overflow-y-auto overflow-x-hidden rounded-card border border-line bg-surface p-3 shadow-lg"
         >
           <p className="section-label mb-1.5">{t.language}</p>
           <Segmented
@@ -156,7 +159,7 @@ export default function SettingsPopover({ itemClass }) {
               type="checkbox"
               checked={s.learningSupport}
               onChange={(e) => actions.setLearningSupport(e.target.checked)}
-              className="mt-0.5 h-4 w-4 accent-[#4f46e5]"
+              className="mt-0.5 h-4 w-4 accent-primary"
             />
             <span>
               <span className="block text-item font-medium">{t.learningSupport}</span>
@@ -191,7 +194,7 @@ export default function SettingsPopover({ itemClass }) {
                   toast("cleared");
                 }
               }}
-              className="inline-flex h-8 w-full items-center gap-2 rounded-control px-2 text-item font-medium text-rose-700 hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-50 dark:text-rose-300 dark:hover:bg-rose-950/40"
+              className="inline-flex h-8 w-full items-center gap-2 rounded-control px-2 text-item font-medium text-danger hover:bg-danger-soft disabled:cursor-not-allowed disabled:opacity-50"
             >
               <Trash2 className="h-4 w-4" aria-hidden />
               {t.clearAll}
@@ -204,7 +207,7 @@ export default function SettingsPopover({ itemClass }) {
                   toast("cleared");
                 }
               }}
-              className="mt-0.5 inline-flex h-8 w-full items-center gap-2 rounded-control px-2 text-item font-medium text-rose-700 hover:bg-rose-50 dark:text-rose-300 dark:hover:bg-rose-950/40"
+              className="mt-0.5 inline-flex h-8 w-full items-center gap-2 rounded-control px-2 text-item font-medium text-danger hover:bg-danger-soft"
             >
               <Trash2 className="h-4 w-4" aria-hidden />
               {t.clearDevice}

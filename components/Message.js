@@ -77,7 +77,7 @@ function EditBox({ initial, t, onSave, onCancel }) {
         }}
         className="block w-full resize-none border-0 bg-transparent px-1 text-body text-fg outline-none focus:outline-none focus-visible:outline-none"
       />
-      {tooLong && <p className="px-1 text-caption text-rose-700 dark:text-rose-300">{t.tooLong(MAX_CHARS)}</p>}
+      {tooLong && <p className="px-1 text-caption text-danger">{t.tooLong(MAX_CHARS)}</p>}
       <div className="mt-2 flex justify-end gap-2">
         <button
           type="button"
@@ -90,7 +90,7 @@ function EditBox({ initial, t, onSave, onCancel }) {
           type="submit"
           disabled={!canSave}
           title={t.usesOneRequest}
-          className="inline-flex h-8 items-center rounded-full bg-[#4f46e5] px-3.5 text-label font-medium text-white hover:bg-[#4338ca] disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex h-8 items-center rounded-full bg-primary px-3.5 text-label font-medium text-primary-fg hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
         >
           {t.save}
         </button>
@@ -224,7 +224,7 @@ export function BotMessage({ message, lang, t, onChoice, onAction, onRegenerate,
                 key={chip.id}
                 type="button"
                 onClick={() => storeActions.openGuides(chip.id)}
-                className="inline-flex h-6 items-center rounded-full bg-accent-soft px-2.5 text-caption font-medium text-accent transition-opacity hover:opacity-80"
+                className="inline-flex h-6 items-center rounded-full border border-line bg-surface px-2.5 text-caption font-medium text-muted transition-colors hover:border-accent/50 hover:text-accent"
               >
                 {chip.label}
               </button>

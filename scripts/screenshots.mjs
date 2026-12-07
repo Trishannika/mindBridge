@@ -2,14 +2,24 @@
 // Visual self-review: saves PNGs of the main screens to .screenshots/.
 // Uses playwright-core with the installed Chrome (channel "chrome"); it never
 // downloads a browser. Start the app first (npm run dev or npm start), then:
-//   node scripts/screenshots.mjs [baseUrl]   (default http://localhost:3000)
+//   node scripts/screenshots.mjs [baseUrl] [all|themes|responsive]
+//   (default http://localhost:3000, all)
+// "responsive" saves every main page at 1440, 1024, 768 and 390 wide to
+// .screenshots/responsive/ and prints horizontal overflow per shot. For
+// /insights with a demo session, start the server with DEMO_ONLY=true (the
+// browser build is unchanged, so the chat input stays enabled).
 // The chat screenshots use a FICTIONAL sample conversation stored only in the
 // headless browser's localStorage. Nothing is sent to Gemini.
+// Every page needs a session: each shot first signs in as the fictional demo
+// persona "trisha" (POST /api/auth/demo, no database user), so the server needs
+// AUTH_SECRET. Use a test value and MONGODB_URI="" for screenshots.
+// The Welcome page shots also report horizontal overflow.
 
 import { mkdir } from "node:fs/promises";
 import { chromium } from "playwright-core";
 
 const BASE = process.argv[2] ?? "http://localhost:3000";
+const MODE = process.argv[3] ?? "all";
 const OUT = ".screenshots";
 
 const now = Date.now();
@@ -46,57 +56,134 @@ const OLDER = [
 ];
 
 // Runs inside the page before any app script.
-function seed({ theme, lang, withChat, chats }) {
+function seed({ theme, lang, withChat, chats, persona }) {
+  if (sessionStorage.getItem("shot-seeded")) return; // only before the first load
+  sessionStorage.setItem("shot-seeded", "1");
   localStorage.setItem("mindbridge.noticeSeen", "true");
   localStorage.setItem("mindbridge.theme", JSON.stringify(theme));
   localStorage.setItem("mindbridge.lang", JSON.stringify(lang));
-  localStorage.setItem("mindbridge.chats", JSON.stringify(chats));
+  // Chats of the demo session (lib/chatKeys.js); the persona's seeded demos are added on load.
+  // chats === null: only the seeded demos (the first one opens).
+  if (chats && persona) localStorage.setItem(`mb_chats_demo_${persona}`, JSON.stringify(chats));
   localStorage.setItem("mindbridge.activeChat", JSON.stringify(withChat ? "sample-1" : null));
 }
 
 const SHOTS = [
-  { name: "chat-empty", path: "/", withChat: false },
+  { name: "chat-empty", path: "/", withChat: false, click: "New chat" },
   { name: "chat-messages", path: "/", withChat: true },
   { name: "demo", path: "/demo" },
   { name: "support", path: "/support" },
   { name: "privacy", path: "/privacy" },
   { name: "insights", path: "/insights" },
+  { name: "welcome", path: "/welcome", full: true },
 ];
 
 const browser = await chromium.launch({ channel: "chrome", headless: true });
 await mkdir(OUT, { recursive: true });
 
-async function shoot({ name, path, withChat = false, theme, lang = "en", viewport, click }) {
+// One demo login per persona (the demo route allows 30 per hour per IP); later shots reuse the cookie.
+const cookieCache = new Map();
+async function sessionCookies(persona) {
+  if (!cookieCache.has(persona)) {
+    const ctx = await browser.newContext();
+    const login = await ctx.request.post(`${BASE}/api/auth/demo`, { data: { personaId: persona } });
+    if (!login.ok()) throw new Error(`demo login failed: ${login.status()} (is AUTH_SECRET set on the server?)`);
+    cookieCache.set(persona, (await ctx.storageState()).cookies);
+    await ctx.close();
+  }
+  return cookieCache.get(persona);
+}
+
+async function shoot({ name, path, withChat = false, theme, lang = "en", viewport, click, full = false, persona = "trisha", chats = [SAMPLE_CHAT, ...OLDER] }) {
   const context = await browser.newContext({ viewport, deviceScaleFactor: 1, colorScheme: theme });
+  if (persona) await context.addCookies(await sessionCookies(persona));
   const page = await context.newPage();
-  await page.addInitScript(seed, {
-    theme,
-    lang,
-    withChat,
-    chats: [SAMPLE_CHAT, ...OLDER],
-  });
+  await page.addInitScript(seed, { theme, lang, withChat, chats, persona });
   await page.goto(BASE + path, { waitUntil: "networkidle" });
   await page.evaluate(() => document.fonts.ready);
-  if (click) await page.getByRole("button", { name: click, exact: true }).click();
+  if (click) {
+    // First VISIBLE button with this exact text or label (the sidebar is hidden on phones).
+    const buttons = page.getByRole("button", { name: click, exact: true });
+    for (let i = 0; i < (await buttons.count()); i++) {
+      if (await buttons.nth(i).isVisible()) {
+        await buttons.nth(i).click();
+        break;
+      }
+    }
+  }
   await page.waitForTimeout(400);
+  if (full) {
+    // Scroll through once so the scroll animations have run, then check overflow.
+    await page.evaluate(async () => {
+      for (let y = 0; y < document.body.scrollHeight; y += 400) {
+        window.scrollTo(0, y);
+        await new Promise((r) => setTimeout(r, 60));
+      }
+      window.scrollTo(0, 0);
+    });
+    await page.waitForTimeout(600);
+  }
+  // Horizontal overflow of the page and of any scroll container.
+  const overflow = await page.evaluate(() => {
+    const out = [];
+    const d = document.documentElement;
+    if (d.scrollWidth > d.clientWidth) out.push(`page +${d.scrollWidth - d.clientWidth}px`);
+    for (const el of document.querySelectorAll("main, main *, aside, header, [role=dialog]")) {
+      const cs = getComputedStyle(el);
+      if (el.scrollWidth > el.clientWidth + 1 && /(auto|scroll)/.test(cs.overflowX) && !el.closest("pre, table, .overflow-x-auto")) {
+        out.push(`${el.tagName.toLowerCase()}.${String(el.className).split(" ").slice(0, 2).join(".")} +${el.scrollWidth - el.clientWidth}px`);
+      }
+    }
+    return out;
+  });
+  if (overflow.length) console.log(`OVERFLOW ${name}: ${overflow.join(", ")}`);
   const file = `${OUT}/${name}.png`;
-  await page.screenshot({ path: file });
+  await page.screenshot({ path: file, fullPage: full });
   await context.close();
   console.log("saved", file);
 }
 
 const desktop = { width: 1440, height: 900 };
-for (const theme of ["light", "dark"]) {
-  for (const shot of SHOTS) await shoot({ ...shot, name: `${shot.name}-${theme}`, theme, viewport: desktop });
-}
-// Bangla, to compare the visual size with English.
-await shoot({ name: "chat-messages-bn-light", path: "/", withChat: true, theme: "light", lang: "bn", viewport: desktop });
-await shoot({ name: "chat-empty-bn-light", path: "/", theme: "light", lang: "bn", viewport: desktop });
-// Settings popover open.
-await shoot({ name: "settings-open-light", path: "/", withChat: true, theme: "light", viewport: desktop, click: "Settings" });
-// Mobile.
 const mobile = { width: 390, height: 844 };
-await shoot({ name: "mobile-chat-light", path: "/", withChat: true, theme: "light", viewport: mobile });
-await shoot({ name: "mobile-empty-dark", path: "/", theme: "dark", viewport: mobile });
+
+if (MODE === "all" || MODE === "themes") {
+  for (const theme of ["light", "dark"]) {
+    for (const shot of SHOTS) await shoot({ ...shot, name: `${shot.name}-${theme}`, theme, viewport: desktop });
+  }
+  // Bangla, to compare the visual size with English.
+  await shoot({ name: "chat-messages-bn-light", path: "/", withChat: true, theme: "light", lang: "bn", viewport: desktop });
+  await shoot({ name: "chat-empty-bn-light", path: "/", theme: "light", lang: "bn", viewport: desktop, click: "নতুন চ্যাট" });
+  // Settings popover open.
+  await shoot({ name: "settings-open-light", path: "/", withChat: true, theme: "light", viewport: desktop, click: "Settings" });
+  // Mobile.
+  await shoot({ name: "mobile-chat-light", path: "/", withChat: true, theme: "light", viewport: mobile });
+  await shoot({ name: "mobile-empty-dark", path: "/", theme: "dark", viewport: mobile, click: "New chat" });
+  // Welcome / About page: BN at both widths, EN mobile.
+  await shoot({ name: "welcome-bn-light", path: "/welcome", theme: "light", lang: "bn", viewport: desktop, full: true });
+  await shoot({ name: "mobile-welcome-light", path: "/welcome", theme: "light", viewport: mobile, full: true });
+  await shoot({ name: "mobile-welcome-bn-dark", path: "/welcome", theme: "dark", lang: "bn", viewport: mobile, full: true });
+}
+
+if (MODE === "all" || MODE === "responsive") {
+  await mkdir(`${OUT}/responsive`, { recursive: true });
+  const PAGES = [
+    { name: "login", path: "/login", persona: null },
+    { name: "register", path: "/register", persona: null },
+    { name: "welcome", path: "/welcome" },
+    { name: "chat-empty", path: "/", chats: [], click: "New chat" },
+    { name: "chat-messages", path: "/", withChat: true },
+    { name: "seed-trisha", path: "/", persona: "trisha", chats: null },
+    { name: "seed-karima", path: "/", persona: "karima", chats: null },
+    { name: "seed-tanim", path: "/", persona: "tanim", chats: null },
+    { name: "support", path: "/support" },
+    { name: "privacy", path: "/privacy" },
+  ];
+  // /insights is open to demo sessions only with DEMO_ONLY=true on the server.
+  if (process.env.SHOT_INSIGHTS === "1") PAGES.splice(0, PAGES.length, { name: "insights", path: "/insights" });
+  for (const width of [1440, 1024, 768, 390]) {
+    const viewport = { width, height: width === 390 ? 844 : width === 768 ? 1024 : 900 };
+    for (const p of PAGES) await shoot({ ...p, name: `responsive/${p.name}-${width}`, theme: "light", viewport });
+  }
+}
 
 await browser.close();

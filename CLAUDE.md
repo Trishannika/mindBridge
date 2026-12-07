@@ -1,6 +1,10 @@
 @AGENTS.md
 
-# mindbridge-companion: project rules
+# mindvero-companion: project rules
+
+## Name
+- Project name: "MindVero" / "MindVero Companion" (Bangla: মাইন্ড ভেরো). Fictional personas: Trisha (তৃষা), Karima (কারিমা), Tanim (তানিম); ids trisha, karima, tanim.
+- Keep the old storage names so no data is lost: the `mindbridge.` and `mb_` localStorage keys, the account chat-key hash salt (`lib/auth.js` storageIdFor), the default database name and the folder/repo name. `lib/chatKeys.js` LEGACY_PERSONA_IDS migrates old demo chat keys once.
 
 ## Purpose
 - Design demonstration of a proactive, rule-based nudge companion (CSE 400 thesis, HCI study on AI chatbot dependency among Bangladeshi undergraduate students).
@@ -90,7 +94,7 @@
 - Real student text must NOT be sent to Gemini in any public deployment. Every public link runs with `DEMO_ONLY=true`.
 - Persona text (`data/personas.js`) is used only on `/demo` and the login cards. Persona sessions get read-only seeded conversations from `data/personaDemos.js` (`lib/personaDemos.js`): never sent to Gemini or any API, no telemetry. Cards and fixed replies are referenced by id (never copied text); unknown ids fail the build and tests. Bump `DEMO_SEED_VERSION` after editing the seeds.
 - Main UI wording: no "demo" except on `/demo`, the "Persona demo" link, DEMO_ONLY notices, and the Insights "Demo data" dataset label (fictional data must stay labelled).
-- Keep these safety lines: the muted line under the input ("MindBridge can make mistakes. It is not a medical or counselling service. Please do not enter personal information.", BN + EN) and the full disclaimer on the Privacy page. The Support link stays in the sidebar.
+- Keep these safety lines: the muted line under the input ("MindVero can make mistakes. It is not a medical or counselling service. Please do not enter personal information.", BN + EN) and the full disclaimer on the Privacy page. The Support link stays in the sidebar.
 - Gemini fallback line: "I could not answer just now. Please try again in a moment." (`lib/chatProvider.js`).
 
 ## Chat features and attachments

@@ -3,7 +3,7 @@
 
 import AuthPage from "../../components/AuthPage.js";
 
-export const metadata = { title: "Create an account | MindBridge Companion" };
+export const metadata = { title: "Create an account | MindVero Companion" };
 
 export default function RegisterPage() {
   return <AuthPage mode="register" />;

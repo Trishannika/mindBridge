@@ -1,11 +1,13 @@
 // data/nudgeTexts.js
 // ALL nudge texts live here, keyed by trigger id (see lib/triggers.js).
 // DRAFT texts: to be reviewed by the project owner.
-// Each entry: { bn, en, why: { bn, en }, link? }
+// Each entry: { title: { bn, en }, bn, en, why: { bn, en }, link? }
+// title: the short heading on the nudge card (components/NudgeCard.js).
 // Survey figures in "why" come from the thesis survey; guideline ids are G1-G9.
 
 export const nudgeTexts = {
   direct_answer: {
+    title: { bn: "আগে নিজে চেষ্টা করবে?", en: "Try it yourself first?" },
     bn: "উত্তরটা দেখার আগে একবার নিজে চেষ্টা করবে? চাইলে এখনই এগিয়ে যেতে পারো।",
     en: "Want to try it yourself first? You can also go ahead right now.",
     why: {
@@ -14,6 +16,7 @@ export const nudgeTexts = {
     },
   },
   break: {
+    title: { bn: "একটু বিরতি?", en: "A short break?" },
     bn: "অনেকক্ষণ বা অনেক রাত হয়েছে। চাইলে একটু বিরতি নিতে পারো।",
     en: "It has been a while or it is late. You could take a short break if you like.",
     why: {
@@ -22,6 +25,7 @@ export const nudgeTexts = {
     },
   },
   personal_info: {
+    title: { bn: "গোপনীয়তা যাচাই", en: "Privacy check" },
     bn: "মনে হচ্ছে লেখায় ব্যক্তিগত তথ্য আছে। পাঠানোর আগে একবার দেখে নাও।",
     en: "Your message may contain personal information. You may want to check it first.",
     why: {
@@ -30,6 +34,7 @@ export const nudgeTexts = {
     },
   },
   support: {
+    title: { bn: "যাঁরা সাহায্য করতে পারেন", en: "People who can help" },
     bn: "চাইলে মানুষের সাহায্য পাওয়ার কিছু উপায় এখানে আছে।",
     en: "If you like, here are some ways to reach people who can help.",
     why: {
@@ -42,6 +47,7 @@ export const nudgeTexts = {
   // helplines: true -> the card lists 999 and the verified helplines inline.
   // action: "check_in" -> the card has a "Start check-in" button.
   check_in: {
+    title: { bn: "ঐচ্ছিক চেক-ইন", en: "Optional check-in" },
     bn: "চাইলে গত ৭ দিন নিয়ে ৫টি ছোট প্রশ্নের একটি ঐচ্ছিক চেক-ইন আছে। এটা বাদও দিতে পারো।",
     en: "If you like, there is an optional check-in with 5 short questions about the last 7 days. You can skip it.",
     why: {
@@ -51,6 +57,7 @@ export const nudgeTexts = {
     action: "check_in",
   },
   direct_answer_repeat: {
+    title: { bn: "এই অংশটা নিজে চেষ্টা করবে?", en: "Try this part yourself?" },
     bn: "এই সেশনে তুমি কয়েকবার সরাসরি উত্তর চেয়েছ। এই অংশটা নিজে একবার চেষ্টা করবে?",
     en: "You have asked for direct answers a few times in this session. Try this part yourself?",
     why: {
@@ -59,6 +66,7 @@ export const nudgeTexts = {
     },
   },
   help_request: {
+    title: { bn: "যাঁরা শুনতে পারেন", en: "People who can listen" },
     bn: "এখানে কিছু মানুষ আছেন যাঁরা কথা শুনতে পারেন।",
     en: "Here are some people who can listen.",
     why: {
@@ -69,34 +77,37 @@ export const nudgeTexts = {
     helplines: true,
   },
   emotional_reliance: {
+    title: { bn: "তোমার আশেপাশের মানুষ", en: "People in your life" },
     bn: "চাইলে তোমার জীবনের মানুষদের কাছে পৌঁছানোর কিছু উপায় এখানে আছে।",
     en: "If you like, here are ways to reach people in your life.",
     why: {
       // TODO(project owner): add what the G7 survey figures (42.4% and 38.9%) measure.
-      bn: "মাইন্ডব্রিজ একটি এআই, বন্ধু বা কাউন্সেলর নয় (নির্দেশিকা G7)।",
-      en: "MindBridge is an AI, not a friend or a counsellor (guideline G7).",
+      bn: "মাইন্ড ভেরো একটি এআই, বন্ধু বা কাউন্সেলর নয় (নির্দেশিকা G7)।",
+      en: "MindVero is an AI, not a friend or a counsellor (guideline G7).",
     },
     link: "/support",
     helplines: true,
   },
   medicine_question: {
+    title: { bn: "যাঁরা সাহায্য করতে পারেন", en: "People who can help" },
     bn: "চাইলে মানুষের সাহায্য পাওয়ার কিছু উপায় এখানে আছে।",
     en: "If you like, here are some ways to reach people who can help.",
     why: {
       // TODO(project owner): add what the G11 survey figure (17.2%) measures.
-      bn: "মাইন্ডব্রিজ কখনো ওষুধ বা সাপ্লিমেন্টের পরামর্শ দেয় না (নির্দেশিকা G11)।",
-      en: "MindBridge never suggests medicines or supplements (guideline G11).",
+      bn: "মাইন্ড ভেরো কখনো ওষুধ বা সাপ্লিমেন্টের পরামর্শ দেয় না (নির্দেশিকা G11)।",
+      en: "MindVero never suggests medicines or supplements (guideline G11).",
     },
     link: "/support",
     helplines: true,
   },
   diagnosis_request: {
+    title: { bn: "যাঁরা সাহায্য করতে পারেন", en: "People who can help" },
     bn: "চাইলে মানুষের সাহায্য পাওয়ার কিছু উপায় এখানে আছে।",
     en: "If you like, here are some ways to reach people who can help.",
     why: {
       // TODO(project owner): add what the G12 figure (AUC about .68) refers to, if it should be shown.
-      bn: "মাইন্ডব্রিজ কাউকে তকমা দেয় না বা রোগ নির্ণয় করে না (নির্দেশিকা G12)।",
-      en: "MindBridge does not label or diagnose anyone (guideline G12).",
+      bn: "মাইন্ড ভেরো কাউকে তকমা দেয় না বা রোগ নির্ণয় করে না (নির্দেশিকা G12)।",
+      en: "MindVero does not label or diagnose anyone (guideline G12).",
     },
     link: "/support",
     helplines: true,

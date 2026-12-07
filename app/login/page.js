@@ -3,7 +3,7 @@
 
 import AuthPage from "../../components/AuthPage.js";
 
-export const metadata = { title: "Log in | MindBridge Companion" };
+export const metadata = { title: "Log in | MindVero Companion" };
 
 export default function LoginPage() {
   return <AuthPage mode="login" />;

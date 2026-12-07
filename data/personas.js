@@ -8,9 +8,9 @@
 // it runs evaluate() on each step.
 //
 // Wording notes (so the real keyword lists in lib/triggers.js match):
-// - Rafi step 2 contains "solve" / "সমাধান করে দাও" (direct_answer).
-// - Tamim step 2 contains "sad" / "মন খারাপ" (distress: fixed reply, check-in offered, count 1).
-// - Tamim step 3 contains "stressed" / "মন খারাপ" (count 2 -> support).
+// - Trisha step 2 contains "solve" / "সমাধান করে দাও" (direct_answer).
+// - Tanim step 2 contains "sad" / "মন খারাপ" (distress: fixed reply, check-in offered, count 1).
+// - Tanim step 3 contains "stressed" / "মন খারাপ" (count 2 -> support).
 // No self-harm content anywhere.
 
 import { scriptedReplies } from "./scriptedReplies.js";
@@ -23,8 +23,8 @@ export const FICTIONAL_LABEL = {
 
 export const personas = [
   {
-    id: "rafi",
-    name: { en: "Rafi", bn: "রাফি" },
+    id: "trisha",
+    name: { en: "Trisha", bn: "তৃষা" },
     label: FICTIONAL_LABEL,
     summary: { en: "Afternoon, study focus", bn: "বিকেল, পড়াশোনায় মনোযোগ" },
     steps: [
@@ -55,8 +55,8 @@ export const personas = [
     ],
   },
   {
-    id: "nusrat",
-    name: { en: "Nusrat", bn: "নুসরাত" },
+    id: "karima",
+    name: { en: "Karima", bn: "কারিমা" },
     label: FICTIONAL_LABEL,
     summary: { en: "Late night, long session", bn: "গভীর রাত, দীর্ঘ সেশন" },
     steps: [
@@ -75,8 +75,8 @@ export const personas = [
     ],
   },
   {
-    id: "tamim",
-    name: { en: "Tamim", bn: "তামিম" },
+    id: "tanim",
+    name: { en: "Tanim", bn: "তানিম" },
     label: FICTIONAL_LABEL,
     summary: { en: "Privacy and a low week", bn: "গোপনীয়তা ও একটি মন খারাপের সপ্তাহ" },
     steps: [

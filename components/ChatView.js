@@ -29,8 +29,13 @@ import { beginRequest, endRequest, stopActiveRequest } from "./requestControl.js
 import { timeGreeting } from "../lib/chatTools.js";
 import { useAppConfig } from "./useAppConfig.js";
 import { sanitize } from "../lib/sanitizer.js";
-import { ArrowDown } from "lucide-react";
+import { ArrowDown, ArrowUp, BookOpen, ClipboardCheck, FileText, ListTodo, Lock, Plus, Sparkles } from "lucide-react";
+import Logo from "./Logo.js";
+import { ChatSkeleton } from "./Skeleton.js";
+
+const SUGGESTION_ICONS = { plan: ListTodo, explain: BookOpen, summary: FileText, quiz: Sparkles };
 import { recordShown } from "../lib/rules.js";
+import { scrollPlan } from "../lib/scrollPlan.js";
 import { planTurn } from "../lib/chatTurn.js";
 import { safetyReplyText } from "../lib/safetyCategories.js";
 
@@ -257,10 +262,30 @@ export default function ChatView() {
 
   const lastNudgePending = messages.at(-1)?.nudge?.pending === true;
 
-  // Auto-scroll to the newest message (instant when reduced motion is on).
+  // Scroll position (lib/scrollPlan.js): an opened conversation starts at the
+  // TOP; new content follows to the bottom only after the user's own message
+  // or while the user is already near the bottom.
+  const lastRole = messages.at(-1)?.role ?? null;
+  const prevList = useRef(null);
   useEffect(() => {
-    endRef.current?.scrollIntoView({ block: "end", behavior: scrollBehavior() });
-  }, [messages.length, typing, s.activeChatId, lastNudgePending]);
+    const next = { chatId: s.activeChatId, count: messages.length, typing, pending: lastNudgePending, lastRole };
+    const plan = scrollPlan(prevList.current, next, atBottomRef.current);
+    prevList.current = next;
+    const el = scrollRef.current;
+    if (plan === "top") {
+      if (el) el.scrollTop = 0;
+      handleScroll();
+      // Opening never arms the bottom pin: cards and fonts that render a
+      // moment later must not pull the list down. The user's own scroll or
+      // message re-arms it.
+      atBottomRef.current = false;
+    } else if (plan === "bottom") {
+      // Instant: a smooth scroll fires scroll events half-way that would
+      // switch the follow mode off. The "scroll to latest" arrow stays smooth.
+      atBottomRef.current = true;
+      endRef.current?.scrollIntoView({ block: "end" });
+    }
+  }, [messages.length, typing, s.activeChatId, lastNudgePending, lastRole]);
 
   // The input moves from the centre to the bottom after the first message:
   // keep keyboard focus in it (only after a send, never on page load).
@@ -275,7 +300,11 @@ export default function ChatView() {
 
   function handleScroll() {
     const el = scrollRef.current;
-    if (!el) return;
+    if (!el) {
+      atBottomRef.current = true;
+      setAtBottom(true);
+      return;
+    }
     const bottom = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
     atBottomRef.current = bottom;
     setAtBottom(bottom);
@@ -363,7 +392,11 @@ export default function ChatView() {
   );
 
   if (!s.hydrated) {
-    return <main className="flex-1" aria-busy="true" />;
+    return (
+      <main className="flex-1" aria-busy="true">
+        <ChatSkeleton />
+      </main>
+    );
   }
 
   const lastUserId = messages.findLast((m) => m.role === "user")?.id;
@@ -373,21 +406,27 @@ export default function ChatView() {
       <p className="text-item text-fg">{t.demoOnlyNote}</p>
       <Link
         href="/demo"
-        className="inline-flex h-8 shrink-0 items-center rounded-full bg-[#4f46e5] px-3.5 text-label font-medium text-white hover:bg-[#4338ca]"
+        className="inline-flex h-8 shrink-0 items-center rounded-full bg-primary px-3.5 text-label font-medium text-primary-fg hover:bg-primary-hover"
       >
         {t.demoOnlyButton}
       </Link>
     </div>
   ) : readOnly ? (
-    <div className="flex flex-col items-center gap-3 rounded-input border border-line bg-surface p-3 text-center shadow-input sm:flex-row sm:justify-between sm:pl-5 sm:text-left">
-      <p className="text-item text-fg">{t.account.readOnly}</p>
+    // Read-only demo chat: a tidy, disabled-looking composer.
+    <div className="flex items-center gap-3 rounded-input border border-line bg-subtle py-2.5 pl-4 pr-2.5" aria-disabled="true">
+      <Lock className="h-4 w-4 shrink-0 text-muted" aria-hidden />
+      <p className="min-w-0 flex-1 text-label text-muted sm:text-item">{t.account.readOnly}</p>
       <button
         type="button"
         onClick={() => actions.newChat()}
-        className="inline-flex h-8 shrink-0 items-center rounded-full bg-[#4f46e5] px-3.5 text-label font-medium text-white hover:bg-[#4338ca]"
+        className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-line bg-surface px-3 text-label font-medium text-fg transition-colors hover:bg-hover"
       >
+        <Plus className="h-4 w-4" aria-hidden />
         {t.newChat}
       </button>
+      <span aria-hidden className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-full bg-hover text-muted sm:inline-flex">
+        <ArrowUp className="h-4 w-4" />
+      </span>
     </div>
   ) : (
     <Composer
@@ -408,7 +447,8 @@ export default function ChatView() {
   const safetyLine = (
     <p className="mt-2 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-center text-caption text-muted">
       {config && (
-        <span className="rounded-full border border-line px-2 leading-5 tabular-nums">{config.modelLabel}</span>
+        // The top bar shows the model label from xl up; here below that.
+        <span className="rounded-full border border-line px-2 leading-5 tabular-nums xl:hidden">{config.modelLabel}</span>
       )}
       <span>{t.note}</span>
     </p>
@@ -426,13 +466,16 @@ export default function ChatView() {
             className="pointer-events-none absolute left-1/2 top-[40%] h-[420px] w-[640px] max-w-full -translate-x-1/2 -translate-y-1/2 opacity-60 dark:opacity-100"
             style={{
               background:
-                "radial-gradient(closest-side, rgb(79 70 229 / 0.09), rgb(14 165 233 / 0.05) 55%, rgb(14 165 233 / 0) 100%)",
+                "radial-gradient(closest-side, var(--glow-1), var(--glow-2) 55%, transparent 100%)",
             }}
           />
-          <p className="relative mb-1 text-center text-title font-medium text-muted">
+          <div className="relative mb-3 flex justify-center">
+            <Logo size={40} />
+          </div>
+          <p className="relative mb-1 text-center text-item text-muted">
             {timeGreeting(new Date().getHours(), s.lang)}
           </p>
-          <h1 className="text-accent-gradient relative mb-7 text-center text-hero font-semibold tracking-[-0.02em]">
+          <h1 className="text-accent-gradient relative mb-6 text-center text-title font-semibold tracking-[-0.01em] sm:text-[24px]">
             {t.greeting}
           </h1>
           <div className="relative">
@@ -440,30 +483,41 @@ export default function ChatView() {
             {composer}
             {safetyLine}
           </div>
-          <ul className="relative mt-6 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:justify-center">
-            {/* G1: the optional check-in stays reachable from the quick actions. */}
-            <li>
-              <button
-                type="button"
-                onClick={() => setCheckInOpen(true)}
-                className="w-full rounded-card border border-dashed border-line bg-surface px-3.5 py-2 text-left text-label text-fg/80 transition-colors hover:bg-subtle hover:text-fg sm:w-auto sm:rounded-full sm:py-1.5 sm:text-center"
-              >
-                {t.checkInAction}
-              </button>
-            </li>
-            {t.examples.map((example) => (
-              <li key={example}>
-                <button
-                  type="button"
-                  onClick={() => handleSend(example)}
-                  disabled={demoOnly}
-                  className="w-full rounded-card border border-line bg-surface px-3.5 py-2 text-left text-label text-fg/80 transition-colors hover:bg-subtle hover:text-fg disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto sm:rounded-full sm:py-1.5 sm:text-center"
-                >
-                  {example}
-                </button>
-              </li>
-            ))}
+          {/* Four suggestion cards, 2x2 (one column on narrow phones). */}
+          <ul className="relative mt-6 grid grid-cols-1 gap-2.5 min-[480px]:grid-cols-2">
+            {t.suggestions.map((sug) => {
+              const Icon = SUGGESTION_ICONS[sug.icon];
+              return (
+                <li key={sug.icon}>
+                  <button
+                    type="button"
+                    onClick={() => handleSend(sug.prompt)}
+                    disabled={demoOnly}
+                    className="group flex h-full w-full items-start gap-3 rounded-card border border-line bg-surface p-3.5 text-left shadow-sm transition-colors hover:border-accent/40 hover:bg-subtle disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-control bg-accent-soft text-accent">
+                      <Icon className="h-4 w-4" aria-hidden />
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block text-item font-medium text-fg">{sug.title}</span>
+                      <span className="mt-0.5 line-clamp-2 block text-label text-muted">{sug.prompt}</span>
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
           </ul>
+          {/* G1: the optional check-in stays reachable from the empty state. */}
+          <div className="relative mt-4 flex justify-center">
+            <button
+              type="button"
+              onClick={() => setCheckInOpen(true)}
+              className="inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-label text-muted transition-colors hover:bg-hover hover:text-fg"
+            >
+              <ClipboardCheck className="h-4 w-4" aria-hidden />
+              {t.checkInAction}
+            </button>
+          </div>
         </div>
         {checkInDialog}
       </main>
@@ -475,15 +529,6 @@ export default function ChatView() {
       <div ref={scrollRef} onScroll={handleScroll} className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto w-full max-w-[720px] px-4">
           <h1 className="sr-only">{t.appName}</h1>
-          {activeChat?.seed && (
-            <div className="sticky top-0 z-10 -mx-4 flex flex-wrap items-center gap-2 border-b border-line bg-app/95 px-4 py-2 backdrop-blur">
-              <span className="rounded-full border border-line px-2 text-caption font-medium text-muted">{t.account.demoBadge}</span>
-              <span className="min-w-0 flex-1 truncate text-label font-medium">
-                {activeChat.titles?.[s.lang] ?? activeChat.title}
-              </span>
-              <span className="basis-full text-caption text-muted sm:basis-auto">{t.account.demoBanner}</span>
-            </div>
-          )}
           <ul ref={listRef} className="flex flex-col gap-6 pb-8 pt-4" aria-live="polite">
             {messages.map((m) =>
               m.role === "user" ? (
@@ -530,7 +575,7 @@ export default function ChatView() {
             type="button"
             onClick={scrollToBottom}
             aria-label={t.scrollToBottom}
-            className="absolute -top-12 left-1/2 inline-flex h-8 w-8 -translate-x-1/2 items-center justify-center rounded-full border border-line bg-surface text-muted shadow-input hover:text-fg"
+            className="absolute -top-12 right-5 inline-flex h-8 w-8 items-center justify-center rounded-full border border-line bg-surface text-muted shadow-md hover:text-fg sm:left-1/2 sm:right-auto sm:-translate-x-1/2"
           >
             <ArrowDown className="h-4 w-4" aria-hidden />
           </button>

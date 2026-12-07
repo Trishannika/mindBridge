@@ -1,10 +1,10 @@
 // components/Logo.js
-// Original MindBridge mark: a person's head above a bridge, on a gradient
+// Original MindVero mark: a person's head above a bridge, on a gradient
 // tile (indigo -> sky, the app's single accent family). Same drawing as
 // app/icon.svg (favicon). Each instance gets its own gradient id, so several
 // logos can share one page.
 //
-// Props: size (px, default 28), withWordmark (adds "MindBridge" 16px/600),
+// Props: size (px, default 28), withWordmark (adds "MindVero" 16px/600),
 // className (extra classes on the svg), title (accessible name; otherwise
 // the mark is decorative).
 
@@ -46,7 +46,7 @@ export default function Logo({ size = 28, withWordmark = false, className = "", 
   return (
     <span className="inline-flex min-w-0 items-center gap-2">
       {mark}
-      <span className="truncate text-[16px] font-semibold tracking-[-0.01em] text-fg">MindBridge</span>
+      <span className="truncate text-[16px] font-semibold tracking-[-0.01em] text-fg">MindVero</span>
     </span>
   );
 }
