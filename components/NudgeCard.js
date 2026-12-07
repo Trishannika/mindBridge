@@ -28,25 +28,30 @@ const LABELS = {
  *   (lib/helplines.js inlineHelplines) are listed inside the card. Cards whose
  *   entry has `helplines: true` (help_request, ...) list them too.
  *   onAction: called with entry.action (e.g. "check_in") from the extra button.
+ *   seeded: a card in a seeded persona demo conversation: no local or shared
+ *   statistics are recorded (no telemetry, no network).
  */
-export default function NudgeCard({ messageId, triggerId, lang, choice, onChoice, text, crisis = false, onAction }) {
+export default function NudgeCard({ messageId, triggerId, lang, choice, onChoice, text, crisis = false, onAction, seeded = false }) {
   const [showWhy, setShowWhy] = useState(choice === "why");
   const whyId = useId();
   const entry = nudgeTexts[triggerId];
   const visible = Boolean(entry) && choice !== "thanks" && choice !== "not_now";
 
   // Opt-in statistics: count "shown" once per card (no-op unless opted in).
+  // Seeded persona demo cards (lib/personaDemos.js) never log anything.
   useEffect(() => {
-    if (visible) logNudgeShownOnce(messageId, triggerId);
-  }, [visible, messageId, triggerId]);
+    if (visible && !seeded) logNudgeShownOnce(messageId, triggerId);
+  }, [visible, messageId, triggerId, seeded]);
 
   if (!visible) return null;
 
   const t = LABELS[lang] ?? LABELS.en;
 
   function choose(value) {
-    logNudgeEvent(triggerId, value);
-    shareNudgeEvent(triggerId, value);
+    if (!seeded) {
+      logNudgeEvent(triggerId, value);
+      shareNudgeEvent(triggerId, value);
+    }
     if (value === "why") setShowWhy(true);
     onChoice(value);
   }

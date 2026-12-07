@@ -45,22 +45,35 @@
 - Every nudge card has three buttons: thanks / not now / why did I see this.
 
 ## Privacy and data
-- Never store chat text, names, or identifiers on the server or in the database.
+- Accounts store only email and password hash. Chat text and nudge events are never linked to an account.
+- Never store chat text, names, or identifiers on the server or in the database (the account email is the only exception).
 - Store only anonymous `nudge_events`: anonymous session id, trigger, shown, choice, time.
-- The database stores ONLY anonymous nudge events, in ONE collection `nudge_events`, with exactly these fields: `sessionId` (random UUID from the browser), `triggerId`, `action` (`shown` | `thanks` | `not_now` | `why`), `createdAt`, `synthetic`. No other collections.
-- Never store chat text, names, emails, phone numbers, IP address, or user agent.
+- The database has exactly TWO collections:
+  - `nudge_events` (anonymous), with exactly these fields: `sessionId` (random UUID from the browser), `triggerId`, `action` (`shown` | `thanks` | `not_now` | `why`), `createdAt`, `synthetic`.
+  - `users`, with exactly `email` (lowercase, unique index), `passwordHash` (bcryptjs, cost 10), `createdAt`. No name, no phone, no chat data. Only through `lib/users.js`.
+  No other collections.
+- Never store chat text, names, phone numbers, IP address, or user agent. Emails only in `users`.
 - Logging is opt-in and OFF by default (sidebar switch, `lib/telemetry.js`). Without opt-in the browser sends nothing to `/api/nudge-log`.
 - `lib/eventValidation.js` accepts exactly `{ sessionId, triggerId, action }` and rejects any extra field.
 - Events expire after 90 days (TTL index on `createdAt`). Users can delete their shared events (DELETE `/api/nudge-log`), which also starts a new session id.
 - `/api/insights` returns only aggregated counts. Never raw documents or session ids.
 - Server logs only the error name and code (`[nudge-log] insert failed: <name> <code>`), never the request body or the URI. `/api/chat` never logs file names, file content or image data.
-- Chat history lives in browser localStorage only.
+- Chat history lives in browser localStorage only, under a key per session (`lib/chatKeys.js`): `mb_chats_user_<hash of userId>` or `mb_chats_demo_<personaId>`. Switching account never shows another account's chats. Logout does not delete chats ("Clear chats on this device" in Settings does).
 - Send Gemini at most the last 10 sanitized messages for a chat reply, and only the approved nudge text (no chat text) for nudge rewording.
 - Sanitize names, phone numbers, and addresses first (`lib/sanitizer.js`).
+
+## Accounts and sessions
+- Packages: `bcryptjs` (password hash, cost 10) and `jose` (JWT). Server only: `lib/auth.js`, `lib/users.js`, `app/api/auth/*`, `proxy.js`. Never import them from a client component.
+- Session = signed JWT (HS256) in the httpOnly, SameSite=Lax cookie `mb_session` (Secure in production). Accounts 7 days, demo personas 2 hours.
+- Demo login (`POST /api/auth/demo { personaId }`) creates NO database user. Persona chats are read-only starting conversations marked "Demo".
+- `proxy.js` (Next.js 16 name for middleware, logic in `lib/routeGuard.js`): every page except /login, /register, /privacy, /support needs a session. `/api/chat` and `/api/nudge` return 401 without one (checked in the routes too). Demo sessions do not see /insights unless DEMO_ONLY is on.
+- Register and login: rate limit 10 per hour per IP, generic errors that never reveal whether an email exists. Never log emails, passwords or tokens; log only `[auth] register|login failed: <name> <code>`.
+- `/api/auth/me` returns only `{ kind, email, storageId }` or `{ kind: "demo", personaId }`. Never `passwordHash` or the raw user id.
 
 ## Secrets
 - `GEMINI_API_KEY` stays on the server only.
 - Never use `NEXT_PUBLIC_` for secrets.
+- `AUTH_SECRET` (at least 32 random characters) stays on the server only. Never commit `.env`.
 - `MONGODB_URI` and `MONGODB_DB` stay on the server only (`lib/mongodb.js`). Never import `lib/mongodb.js` from a client component.
 - Do not enable billing.
 - Never create `.env.local` with real values. Use `.env.local.example` as the template.
@@ -75,7 +88,7 @@
 - **Real chat** (local or authorised use): "/" is a normal study chat answered by Gemini. Rules run silently on every user message (`lib/chatTurn.js` -> `lib/rules.js`) and the nudge card appears below the bot reply. Gemini never decides the nudge.
 - **Public demo** (`DEMO_ONLY=true` + `NEXT_PUBLIC_DEMO_ONLY=true`): Gemini is never called; typing on "/" is disabled; visitors use `/demo`.
 - Real student text must NOT be sent to Gemini in any public deployment. Every public link runs with `DEMO_ONLY=true`.
-- Persona text (`data/personas.js`) is used only on `/demo`, never in the real chat.
+- Persona text (`data/personas.js`) is used only on `/demo` and the login cards. Persona sessions get read-only seeded conversations from `data/personaDemos.js` (`lib/personaDemos.js`): never sent to Gemini or any API, no telemetry. Cards and fixed replies are referenced by id (never copied text); unknown ids fail the build and tests. Bump `DEMO_SEED_VERSION` after editing the seeds.
 - Main UI wording: no "demo" except on `/demo`, the "Persona demo" link, DEMO_ONLY notices, and the Insights "Demo data" dataset label (fictional data must stay labelled).
 - Keep these safety lines: the muted line under the input ("MindBridge can make mistakes. It is not a medical or counselling service. Please do not enter personal information.", BN + EN) and the full disclaimer on the Privacy page. The Support link stays in the sidebar.
 - Gemini fallback line: "I could not answer just now. Please try again in a moment." (`lib/chatProvider.js`).

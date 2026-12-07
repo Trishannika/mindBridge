@@ -7,11 +7,15 @@
 // shows the first-visit notice and the toasts, and handles shortcuts:
 // "/" focuses the chat input, Ctrl+Shift+O starts a new chat, Ctrl+K opens
 // the chat search palette, "?" lists the shortcuts, Esc stops a reply.
+// Reads the session once from /api/auth/me and switches to that session's own
+// chat list (actions.setAccount). /login and /register are shown without the
+// sidebar.
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { History, LifeBuoy, PanelLeft } from "lucide-react";
+import { History, LifeBuoy, ListChecks, PanelLeft } from "lucide-react";
+import GuidelinesPanel from "./GuidelinesPanel.js";
 import { useAppConfig } from "./useAppConfig.js";
 import Modal, { modalButton } from "./Modal.js";
 import { Toaster } from "./toast.js";
@@ -22,6 +26,7 @@ import { UI } from "./uiText.js";
 import { TEXT_SCALE, actions, useAppState } from "./appStore.js";
 
 const DESKTOP = "(min-width: 1024px)";
+export const AUTH_PAGES = ["/login", "/register"];
 
 function subscribeDesktop(callback) {
   const mq = window.matchMedia(DESKTOP);
@@ -90,6 +95,23 @@ export default function AppShell({ children }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [pathname, router]);
 
+  // Who is signed in (account or demo persona). Only on pages with the app
+  // shell; the login and register pages reload the app after signing in.
+  const authPage = AUTH_PAGES.includes(pathname);
+  useEffect(() => {
+    if (!s.hydrated || authPage || s.account !== undefined) return;
+    let cancelled = false;
+    fetch("/api/auth/me", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : { user: null }))
+      .catch(() => ({ user: null }))
+      .then((data) => {
+        if (!cancelled) actions.setAccount(data?.user ?? null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [s.hydrated, authPage, s.account]);
+
   // Follow OS theme changes while the preference is "system".
   useEffect(() => {
     if (!s.hydrated || s.themePref !== "system") return;
@@ -125,6 +147,15 @@ export default function AppShell({ children }) {
   }
 
   const sidebarExpanded = isDesktop ? !s.sidebarCollapsed : open;
+
+  if (authPage) {
+    return (
+      <div className="min-h-dvh bg-app text-fg">
+        {children}
+        <Toaster />
+      </div>
+    );
+  }
 
   return (
     <div className="flex h-dvh overflow-hidden bg-app text-fg">
@@ -174,6 +205,18 @@ export default function AppShell({ children }) {
               </span>
             )}
           </div>
+          {pathname === "/" && s.account?.kind === "demo" && (
+            <button
+              type="button"
+              onClick={() => actions.openGuides(null)}
+              aria-haspopup="dialog"
+              className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-control bg-accent-soft px-2.5 text-label font-medium text-accent transition-opacity hover:opacity-80"
+            >
+              <ListChecks className="h-4 w-4" strokeWidth={1.75} aria-hidden />
+              <span className="hidden sm:inline">{t.account.guidesButton}</span>
+              <span className="sr-only sm:hidden">{t.account.guidesButton}</span>
+            </button>
+          )}
           {pathname === "/" && (
             <button
               type="button"
@@ -213,6 +256,7 @@ export default function AppShell({ children }) {
       </div>
 
       <Toaster />
+      <GuidelinesPanel />
 
       {dialog === "palette" && <CommandPalette onClose={() => setDialog(null)} />}
       {dialog === "shortcuts" && <ShortcutsDialog onClose={() => setDialog(null)} />}

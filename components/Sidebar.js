@@ -12,10 +12,11 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   ChartColumn,
-  CirclePlay,
   Download,
   Ellipsis,
   LifeBuoy,
+  LogIn,
+  LogOut,
   PanelLeftClose,
   Pencil,
   Pin,
@@ -35,9 +36,57 @@ import SettingsPopover from "./SettingsPopover.js";
 import { UI } from "./uiText.js";
 import { actions, chatTitle, useAppState } from "./appStore.js";
 import { groupChats } from "./chatGroups.js";
+import { personas } from "../data/personas.js";
+
+// Public demo mode (not a secret, inlined at build time).
+const DEMO_ONLY = process.env.NEXT_PUBLIC_DEMO_ONLY === "true";
+
+
+/** Who is signed in: the email, or "Demo: Rafi". */
+function AccountBox({ account, lang, t }) {
+  const router = useRouter();
+  /** Logs out. The chats stay in this browser (under this account's key). */
+  async function logout() {
+    try {
+      await fetch("/api/auth/logout", { method: "POST" });
+    } catch {
+      // the cookie expires on its own
+    }
+    actions.setAccount(null);
+    router.push("/login");
+  }
+  if (account === undefined) return <div className="h-9" aria-hidden />;
+  if (account === null) {
+    return (
+      <Link href="/login" className={`${itemBase} text-fg/90 hover:bg-hover`}>
+        <LogIn className="h-4 w-4 shrink-0 text-muted" strokeWidth={1.75} aria-hidden />
+        {t.account.login}
+      </Link>
+    );
+  }
+  const persona = account.kind === "demo" ? personas.find((p) => p.id === account.personaId) : null;
+  const label = persona ? t.account.demoAs(persona.name[lang]) : account.email;
+  return (
+    <div className="flex items-center gap-1 px-2.5 py-1">
+      <span className="min-w-0 flex-1">
+        <span className="block text-caption text-muted">{t.account.signedInAs}</span>
+        <span className="block truncate text-label font-medium" title={label}>
+          {label}
+        </span>
+      </span>
+      <button
+        type="button"
+        onClick={logout}
+        className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-control px-2 text-label font-medium text-muted transition-colors hover:bg-hover hover:text-fg"
+      >
+        <LogOut className="h-4 w-4" strokeWidth={1.75} aria-hidden />
+        {t.account.logout}
+      </button>
+    </div>
+  );
+}
 
 const NAV = [
-  { key: "demo", Icon: CirclePlay },
   { key: "support", Icon: LifeBuoy },
   { key: "privacy", Icon: ShieldCheck },
   { key: "insights", Icon: ChartColumn },
@@ -306,6 +355,11 @@ export default function Sidebar({ onClose, closeButtonRef }) {
                       {active && (
                         <span aria-hidden className="absolute inset-y-2 left-0 w-[2px] rounded-full bg-accent-gradient" />
                       )}
+                      {chat.demo && (
+                        <span className="shrink-0 rounded-full border border-line px-1.5 text-caption font-medium text-muted">
+                          {t.account.demoBadge}
+                        </span>
+                      )}
                       <span className="truncate">{title}</span>
                     </button>
                     <span className="absolute right-1 top-1/2 flex -translate-y-1/2">
@@ -334,7 +388,7 @@ export default function Sidebar({ onClose, closeButtonRef }) {
       <div className="shrink-0 border-t border-line px-2 py-2">
         <nav aria-label={t.pages}>
           <ul className="flex flex-col gap-0.5">
-            {NAV.map(({ key, Icon }) => {
+            {NAV.filter(({ key }) => key !== "insights" || s.account?.kind !== "demo" || DEMO_ONLY).map(({ key, Icon }) => {
               const href = `/${key}`;
               const active = pathname === href;
               return (
@@ -357,6 +411,9 @@ export default function Sidebar({ onClose, closeButtonRef }) {
           </ul>
         </nav>
         <SettingsPopover itemClass={itemBase} />
+        <div className="mt-1 border-t border-line pt-1">
+          <AccountBox account={s.account} lang={s.lang} t={t} />
+        </div>
         {s.debug && (
           <div className="mt-2">
             <DebugPanel />

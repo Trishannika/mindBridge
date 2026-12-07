@@ -27,6 +27,7 @@ import { validateAttachment, validateImage } from "../../../lib/attachments.js";
 import { imagesAllowed } from "../../../lib/appConfig.js";
 import { validateLearning, validateStyle } from "../../../lib/responseStyle.js";
 import { clientKey, createRateLimiter } from "../../../lib/rateLimit.js";
+import { sessionFromRequest, unauthorized } from "../../../lib/auth.js";
 
 const allow = createRateLimiter({ limit: 20, windowMs: 60 * 1000 });
 const ALLOWED_KEYS = new Set(["messages", "lang", "attachment", "image", "length", "tone", "learningSupport"]);
@@ -46,6 +47,9 @@ function safetyOf(messages, attachmentText) {
 }
 
 export async function POST(request) {
+  // A session (account or demo persona) is required. Checked here as well as
+  // in proxy.js. The safety checks and quota below are unchanged.
+  if (!(await sessionFromRequest(request))) return unauthorized();
   if (geminiConfig().demoOnly) {
     // Gemini is never called here. A blocked message still gets the safety answer.
     const body = await request.json().catch(() => null);

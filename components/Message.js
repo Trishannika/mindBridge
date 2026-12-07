@@ -21,6 +21,8 @@ import { formatBytes } from "./imageTools.js";
 import { sanitize } from "../lib/sanitizer.js";
 import Link from "next/link";
 import { replyActions } from "../data/scriptedReplies.js";
+import { seedMessageView } from "../lib/personaDemos.js";
+import { actions as storeActions } from "./appStore.js";
 
 function formatTime(at, lang) {
   if (!Number.isFinite(at)) return "";
@@ -159,7 +161,9 @@ export function UserMessage({ message, t, lang, onEdit }) {
 
 export function BotMessage({ message, lang, t, onChoice, onAction, onRegenerate, feedback, onFeedback }) {
   const { copied, copy } = useCopy();
-  const text = sanitize(message.text);
+  // Seeded persona demo message: texts come from the data files (no network).
+  const seed = message.seed ? seedMessageView(message, lang) : null;
+  const text = sanitize(seed ? seed.text : message.text);
   const reveal = useReveal(message.id, text);
   const labels = { code: t.code, copy: t.copy, copyCode: t.copyCode, copied: t.copied };
   const action =
@@ -194,8 +198,15 @@ export function BotMessage({ message, lang, t, onChoice, onAction, onRegenerate,
             onAction={onAction}
           />
         )}
+        {seed?.notice && (
+          <aside className="mt-2 rounded-card border border-line bg-subtle px-4 py-3 text-item" lang={message.replyLang}>
+            <p className="font-medium">{seed.notice.title}</p>
+            <p className="mt-1 text-muted">{seed.notice.text}</p>
+          </aside>
+        )}
         {message.nudge && !message.nudge.pending && !reveal.revealing && (
           <NudgeCard
+            seeded={Boolean(seed)}
             messageId={message.id}
             triggerId={message.nudge.id}
             choice={message.nudge.choice}
@@ -205,6 +216,20 @@ export function BotMessage({ message, lang, t, onChoice, onAction, onRegenerate,
             crisis={message.nudge.crisis === true}
             onAction={onAction}
           />
+        )}
+        {seed && seed.chips.length > 0 && (
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {seed.chips.map((chip) => (
+              <button
+                key={chip.id}
+                type="button"
+                onClick={() => storeActions.openGuides(chip.id)}
+                className="inline-flex h-6 items-center rounded-full bg-accent-soft px-2.5 text-caption font-medium text-accent transition-opacity hover:opacity-80"
+              >
+                {chip.label}
+              </button>
+            ))}
+          </div>
         )}
         {/* Actions for the reply (copy, regenerate). The nudge card above is separate. */}
         <div className="-ml-1.5 mt-1 flex h-7 items-center gap-0.5">

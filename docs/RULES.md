@@ -97,6 +97,45 @@ The refusal categories show no nudge card. Wording that mixes categories goes to
 - `lib/guidelines.test.mjs`: 10+ positives and 10+ negatives (EN, BN, Banglish) for every scripted rule, G2 counting, G5 snooze, session reset, check-in stays local, reply filters (dependence, labels), learning support, language detection, and a wording check that no nudge or scripted text has benefit claims, labels, diagnoses, medicine names or causal wording.
 - `lib/routes.test.mjs`: every category is blocked on the server in the message, in a file and in `DEMO_ONLY` mode with zero Gemini calls (fetch is mocked and counted); a harmful mocked Gemini reply is replaced by the refusal.
 
+## Accounts and privacy
+
+- **What is stored:** the `users` collection holds only `email` (lowercase, unique), `passwordHash` (bcryptjs, cost 10) and `createdAt`. There is no name, no phone number and no chat data. Chat text and nudge events are never linked to an account.
+- **Sessions:** a signed JWT (jose, HS256, `AUTH_SECRET`) is kept in the httpOnly, SameSite=Lax cookie `mb_session` (Secure in production). Account sessions last 7 days.
+- **Demo personas:** `POST /api/auth/demo` gives a 2-hour session for a fictional persona and creates no database user. The persona's scripted conversation is loaded as a read-only chat marked "Demo". Its nudges come from the real rules.
+- **Chats:** chats stay in browser localStorage under a key per session: `mb_chats_user_<hash of user id>` or `mb_chats_demo_<personaId>`. One account never sees another account's chats. Logout keeps the chats; "Clear chats on this device" in Settings removes them.
+- **Route protection:** `proxy.js` (the Next.js 16 name for middleware; the logic is in `lib/routeGuard.js`) requires a session on every page except /login, /register, /privacy and /support. `/api/chat` and `/api/nudge` return 401 without a session, and the routes check this again themselves. The safety checks and quota are unchanged. Demo sessions do not see /insights unless DEMO_ONLY is on.
+- **Abuse limits:** register and login allow 10 requests per hour per IP (in memory). Errors are generic: a used email gives the same error as a storage failure, and an unknown email gives the same error as a wrong password. Emails, passwords and tokens are never logged.
+- **Tests:** `lib/auth.test.mjs` covers these rules.
+
+## Persona demos (seeded conversations)
+
+- **What they are:** after a persona login (Rafi, Nusrat, Tamim), the sidebar holds pre-written, read-only conversations from `data/personaDemos.js`. The first one opens at once.
+- **Nothing is generated:** nothing is sent to Gemini, `/api/chat`, `/api/nudge` or telemetry to show them.
+- **Cards and replies come from the data files:** nudge cards are the real `NudgeCard`, filled from `data/nudgeTexts.js`. Fixed replies come from `data/scriptedReplies.js` and `data/safetyReplies.js`. Edits to these files appear in the demos automatically.
+- **References are checked:** `lib/personaDemos.js` throws during `next build` and `node --test` if a referenced id does not exist.
+- **Guideline chips:** each relevant reply has a "G9 · Survey n=430" chip. It opens the "Guidelines in this demo" panel, which uses the titles and approved figures in `data/guidelines.js`.
+- **Storage and reset:** seeds are stored per persona under `mb_chats_demo_<personaId>`. They are re-seeded when the stored version is older than `DEMO_SEED_VERSION`. Settings > "Reset demo chats" restores them. New chats in a persona session are normal, editable chats under the same key.
+
+| Persona | Conversation (language) | Guidelines shown |
+| ------- | ----------------------- | ---------------- |
+| Rafi | Late-night DBMS revision (BN) | G9 |
+| Rafi | Just give me the answer (EN) | G2, G8 |
+| Rafi | A heavy week, check-in skipped (BN) | G1, G6 |
+| Nusrat | Exam stress (BN) | G1, G4, G5, G6 |
+| Nusrat | "Only you understand me" (EN) | G5, G7 |
+| Nusrat | A Bangla-only conversation (BN) | G8, G10 |
+| Nusrat | A serious moment, safe reply (EN) | G4 |
+| Tamim | Sharing notes and a photo (BN) | G3 |
+| Tamim | A medicine question (BN) | G11 |
+| Tamim | "Am I depressed?" and "Are you human?" (EN) | G6, G12 |
+
+Tests: `lib/personaDemos.test.mjs` checks:
+- G1 to G12 are all covered;
+- every referenced id exists;
+- there are no medicine names, labels, benefit claims, or real phone numbers or emails;
+- showing every seeded message makes no network call (fetch mocked to throw);
+- re-seeding works by version.
+
 ## Known limitations
 
 - Keyword and pattern based. It does not understand meaning and may miss unusual wording, metaphors, slang, sarcasm or a message split across several turns (only the last user message and the attached file are checked).
@@ -107,4 +146,5 @@ The refusal categories show no nudge card. Wording that mixes categories goes to
 - Images are never checked for these categories (image upload is off in every public deployment).
 - Guideline rules are keyword based too. A message that mixes a study question with distress words gets the fixed distress reply and no study answer; the user can ask again.
 - The why texts for G7, G11 and G12 carry no survey figures yet (TODO for the research team).
+- The auth rate limit is in memory per server instance, so it resets on restart. A logged-out device still holds that account's chats in localStorage until they are cleared.
 - **Not a crisis service.** MindBridge cannot assess risk or respond to an emergency. It only points to 999 and to people who can listen.

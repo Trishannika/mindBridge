@@ -8,11 +8,14 @@
 import { nudgeTexts } from "../../../data/nudgeTexts.js";
 import { geminiConfig, rewordNudge } from "../../../lib/gemini.js";
 import { clientKey, createRateLimiter } from "../../../lib/rateLimit.js";
+import { sessionFromRequest, unauthorized } from "../../../lib/auth.js";
 
 const KNOWN_TRIGGERS = ["direct_answer", "break", "personal_info", "support"];
 const allow = createRateLimiter({ limit: 20, windowMs: 60 * 1000 });
 
 export async function POST(request) {
+  // A session (account or demo persona) is required (also checked in proxy.js).
+  if (!(await sessionFromRequest(request))) return unauthorized();
   let body;
   try {
     body = await request.json();

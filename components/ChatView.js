@@ -29,7 +29,7 @@ import { beginRequest, endRequest, stopActiveRequest } from "./requestControl.js
 import { timeGreeting } from "../lib/chatTools.js";
 import { useAppConfig } from "./useAppConfig.js";
 import { sanitize } from "../lib/sanitizer.js";
-import { ArrowDown, ArrowRight } from "lucide-react";
+import { ArrowDown } from "lucide-react";
 import { recordShown } from "../lib/rules.js";
 import { planTurn } from "../lib/chatTurn.js";
 import { safetyReplyText } from "../lib/safetyCategories.js";
@@ -302,21 +302,24 @@ export default function ChatView() {
 
   const config = useAppConfig();
   const demoOnly = DEMO_ONLY || config?.demoOnly === true;
+  // A demo persona's seeded conversation (lib/personaDemos.js) is read-only.
+  const activeChat = s.chats.find((c) => c.id === s.activeChatId);
+  const readOnly = activeChat?.readOnly === true;
 
   async function handleSend(input) {
-    if (demoOnly || pendingChatId !== null) return;
+    if (demoOnly || readOnly || pendingChatId !== null) return;
     if (empty) refocus.current = true;
     await sendMessage(typeof input === "string" ? { text: input } : input, setPendingChatId);
   }
 
   async function handleRegenerate(botId) {
-    if (demoOnly || pendingChatId !== null || !s.activeChatId) return;
+    if (demoOnly || readOnly || pendingChatId !== null || !s.activeChatId) return;
     await regenerate(s.activeChatId, botId, setPendingChatId);
   }
 
   /** Edit of the last user message: replaced, its reply removed, sent again (one request). */
   async function handleEdit(message, text) {
-    if (demoOnly || pendingChatId !== null) return;
+    if (demoOnly || readOnly || pendingChatId !== null) return;
     await sendMessage(
       {
         text,
@@ -336,8 +339,9 @@ export default function ChatView() {
 
   function handleChoice(messageId, choice) {
     // G5: one "not now" on a non-serious Support card switches them off for this session.
-    const nudge = messages.find((m) => m.id === messageId)?.nudge;
-    if (shouldSnooze(nudge, choice)) actions.setSession(snoozeSupport(getState().session));
+    const message = messages.find((m) => m.id === messageId);
+    // Seeded demo cards never change the real session counters.
+    if (!message?.seed && shouldSnooze(message?.nudge, choice)) actions.setSession(snoozeSupport(getState().session));
     actions.updateMessages(
       s.activeChatId,
       (list) =>
@@ -373,6 +377,17 @@ export default function ChatView() {
       >
         {t.demoOnlyButton}
       </Link>
+    </div>
+  ) : readOnly ? (
+    <div className="flex flex-col items-center gap-3 rounded-input border border-line bg-surface p-3 text-center shadow-input sm:flex-row sm:justify-between sm:pl-5 sm:text-left">
+      <p className="text-item text-fg">{t.account.readOnly}</p>
+      <button
+        type="button"
+        onClick={() => actions.newChat()}
+        className="inline-flex h-8 shrink-0 items-center rounded-full bg-[#4f46e5] px-3.5 text-label font-medium text-white hover:bg-[#4338ca]"
+      >
+        {t.newChat}
+      </button>
     </div>
   ) : (
     <Composer
@@ -449,16 +464,6 @@ export default function ChatView() {
               </li>
             ))}
           </ul>
-          {/* Link to the separate persona demo. Persona text never enters this chat. */}
-          <p className="relative mt-6 text-center">
-            <Link
-              href="/demo"
-              className="inline-flex items-center gap-1 text-label text-muted underline-offset-4 hover:text-fg hover:underline"
-            >
-              {t.personaCardTitle}
-              <ArrowRight className="h-3.5 w-3.5" aria-hidden />
-            </Link>
-          </p>
         </div>
         {checkInDialog}
       </main>
@@ -470,6 +475,15 @@ export default function ChatView() {
       <div ref={scrollRef} onScroll={handleScroll} className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto w-full max-w-[720px] px-4">
           <h1 className="sr-only">{t.appName}</h1>
+          {activeChat?.seed && (
+            <div className="sticky top-0 z-10 -mx-4 flex flex-wrap items-center gap-2 border-b border-line bg-app/95 px-4 py-2 backdrop-blur">
+              <span className="rounded-full border border-line px-2 text-caption font-medium text-muted">{t.account.demoBadge}</span>
+              <span className="min-w-0 flex-1 truncate text-label font-medium">
+                {activeChat.titles?.[s.lang] ?? activeChat.title}
+              </span>
+              <span className="basis-full text-caption text-muted sm:basis-auto">{t.account.demoBanner}</span>
+            </div>
+          )}
           <ul ref={listRef} className="flex flex-col gap-6 pb-8 pt-4" aria-live="polite">
             {messages.map((m) =>
               m.role === "user" ? (
@@ -479,7 +493,7 @@ export default function ChatView() {
                   t={t}
                   lang={s.lang}
                   onEdit={
-                    m.id === lastUserId && !m.hasImage && !demoOnly && pendingChatId === null
+                    m.id === lastUserId && !m.hasImage && !demoOnly && !readOnly && pendingChatId === null
                       ? (text) => handleEdit(m, text)
                       : undefined
                   }
@@ -495,7 +509,7 @@ export default function ChatView() {
                   feedback={s.feedback[m.id] ?? null}
                   onFeedback={(value) => handleFeedback(m.id, value)}
                   onRegenerate={
-                    !demoOnly && pendingChatId === null && canRegenerate(messages, m.id)
+                    !demoOnly && !readOnly && pendingChatId === null && canRegenerate(messages, m.id)
                       ? () => handleRegenerate(m.id)
                       : undefined
                   }

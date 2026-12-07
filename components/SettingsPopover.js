@@ -5,11 +5,12 @@
 // language (BN / EN), theme (light / dark / system) and the opt-in
 // statistics switch (with "Delete my shared statistics"), text size
 // (Small / Medium / Large, for projectors), response style presets (length,
-// tone), "Learning support" (G8), "Export chat (Markdown)" and "Clear all chats".
+// tone), "Learning support" (G8), "Export chat (Markdown)", "Clear my chats"
+// (this account) and "Clear chats on this device" (every account and persona).
 // Escape or a click outside closes it; focus returns to the button.
 
 import { useEffect, useId, useRef, useState } from "react";
-import { Download, Monitor, Moon, Settings, Sun, Trash2 } from "lucide-react";
+import { Download, Monitor, Moon, RotateCcw, Settings, Sun, Trash2 } from "lucide-react";
 import { downloadChatMarkdown } from "./exportChat.js";
 import { toast } from "./toast.js";
 import StatsSwitch from "./StatsSwitch.js";
@@ -195,6 +196,32 @@ export default function SettingsPopover({ itemClass }) {
               <Trash2 className="h-4 w-4" aria-hidden />
               {t.clearAll}
             </button>
+            <button
+              type="button"
+              onClick={() => {
+                if (window.confirm(t.confirmClearDevice)) {
+                  actions.clearDeviceChats();
+                  toast("cleared");
+                }
+              }}
+              className="mt-0.5 inline-flex h-8 w-full items-center gap-2 rounded-control px-2 text-item font-medium text-rose-700 hover:bg-rose-50 dark:text-rose-300 dark:hover:bg-rose-950/40"
+            >
+              <Trash2 className="h-4 w-4" aria-hidden />
+              {t.clearDevice}
+            </button>
+            {s.account?.kind === "demo" && (
+              <button
+                type="button"
+                onClick={() => {
+                  actions.resetDemoChats();
+                  toast("demoReset");
+                }}
+                className="mt-0.5 inline-flex h-8 w-full items-center gap-2 rounded-control px-2 text-item font-medium text-fg hover:bg-subtle"
+              >
+                <RotateCcw className="h-4 w-4 text-muted" aria-hidden />
+                {t.account.resetDemo}
+              </button>
+            )}
           </div>
         </div>
       )}

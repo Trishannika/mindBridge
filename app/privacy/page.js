@@ -25,7 +25,15 @@ const TEXT = {
         ],
       },
       {
-        title: "What the database stores (only if the switch is on)",
+        title: "Your account",
+        items: [
+          "If you create an account, the database stores only your email and a password hash (bcrypt). Never the password itself, no name, no phone number.",
+          "Your chats are not linked to your account and never leave this browser. Nudge statistics are not linked to your account either.",
+          "Demo personas need no account: nothing about you is stored for them.",
+        ],
+      },
+      {
+        title: "What the database stores about nudges (only if the switch is on)",
         items: [
           "Nothing, unless you turn on \"Share anonymous nudge statistics\". It is off by default.",
           "If it is on, each nudge event stores four things: a random anonymous id, which nudge (trigger), which button (action), and the time.",
@@ -42,7 +50,7 @@ const TEXT = {
       },
       {
         title: "What is never stored",
-        items: ["Chat text, names, IP addresses and browser details are never stored on our server or database."],
+        items: ["Chat text, names, IP addresses and browser details are never stored on our server or database. Logging out does not delete chats from this browser; use \"Clear chats on this device\" in Settings."],
       },
     ],
     statsTitle: "Statistics switch",
@@ -72,7 +80,15 @@ const TEXT = {
         ],
       },
       {
-        title: "ডেটাবেসে যা থাকে (শুধু সুইচ চালু থাকলে)",
+        title: "তোমার অ্যাকাউন্ট",
+        items: [
+          "অ্যাকাউন্ট খুললে ডেটাবেসে শুধু তোমার ইমেইল আর পাসওয়ার্ডের হ্যাশ (bcrypt) থাকে। পাসওয়ার্ড নিজে কখনো নয়, কোনো নাম বা ফোন নম্বর নয়।",
+          "তোমার চ্যাট অ্যাকাউন্টের সাথে যুক্ত নয় এবং এই ব্রাউজারের বাইরে যায় না। নাজ পরিসংখ্যানও অ্যাকাউন্টের সাথে যুক্ত নয়।",
+          "ডেমো পারসোনার জন্য কোনো অ্যাকাউন্ট লাগে না: তোমার কোনো তথ্য রাখা হয় না।",
+        ],
+      },
+      {
+        title: "নাজ নিয়ে ডেটাবেসে যা থাকে (শুধু সুইচ চালু থাকলে)",
         items: [
           "\"নামহীন নাজ পরিসংখ্যান শেয়ার করো\" চালু না করলে কিছুই না। শুরুতে এটি বন্ধ থাকে।",
           "চালু থাকলে প্রতিটি নাজ ইভেন্টে চারটি জিনিস থাকে: একটি এলোমেলো নামহীন আইডি, কোন নাজ (ট্রিগার), কোন বোতাম (অ্যাকশন), আর সময়।",
@@ -89,7 +105,7 @@ const TEXT = {
       },
       {
         title: "যা কখনো সংরক্ষণ করা হয় না",
-        items: ["চ্যাটের লেখা, নাম, আইপি ঠিকানা ও ব্রাউজারের তথ্য আমাদের সার্ভার বা ডেটাবেসে কখনো সংরক্ষণ করা হয় না।"],
+        items: ["চ্যাটের লেখা, নাম, আইপি ঠিকানা ও ব্রাউজারের তথ্য আমাদের সার্ভার বা ডেটাবেসে কখনো সংরক্ষণ করা হয় না। লগ আউট করলে এই ব্রাউজার থেকে চ্যাট মুছে যায় না; সেটিংসে \"এই ডিভাইসের চ্যাট মুছে ফেলো\" ব্যবহার করো।"],
       },
     ],
     statsTitle: "পরিসংখ্যান সুইচ",

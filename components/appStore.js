@@ -7,7 +7,10 @@
 // Storage:
 // - Existing keys from lib/localStore.js are used as before:
 //   KEYS.lang, KEYS.lowMoodCount, KEYS.nudgeHistory (KEYS.nudgeEvents is written by NudgeCard).
-// - New UI keys (below) hold the list of chats, the open chat and the theme.
+// - New UI keys (below) hold the open chat and the theme.
+// - Chats live under a key per session (lib/chatKeys.js): mb_chats_user_<hash>
+//   for an account, mb_chats_demo_<personaId> for a demo persona. They are
+//   loaded by actions.setAccount() after /api/auth/me answers.
 // - Session start lives in sessionStorage. It belongs to the browser tab session,
 //   so "New chat", page changes and reloads do NOT reset it, and neither do the
 //   low-mood count and nudge cooldown history (otherwise the break and support
@@ -20,9 +23,11 @@ import { togglePin } from "../lib/chatTools.js";
 import { sanitize } from "../lib/sanitizer.js";
 import { isOptedIn, setOptIn } from "../lib/telemetry.js";
 import { EMPTY_SESSION, loadSession, saveSession } from "../lib/sessionState.js";
+import { chatsKeyFor, isChatsKey } from "../lib/chatKeys.js";
+import { DEMO_SEED_VERSION, firstSeedChatId, mergeSeeds, needsReseed, seedVersionKey } from "../lib/personaDemos.js";
 
 export const UI_KEYS = {
-  chats: "mindbridge.chats",
+  chats: "mindbridge.chats", // legacy (before accounts); only removed by "Clear chats on this device"
   activeChat: "mindbridge.activeChat",
   theme: "mindbridge.theme",
   sessionStart: "mindbridge.sessionStart", // sessionStorage
@@ -46,6 +51,9 @@ const SERVER_STATE = Object.freeze({
   temporaryMode: false, // in memory: new chats are not saved to localStorage
   textSize: "medium",
   noticeSeen: true, // server render: no dialog until the browser state is read
+  account: undefined, // undefined = not known yet, null = no session, else /api/auth/me user
+  chatsKey: null,
+  guidePanel: null, // persona demo "Guidelines in this demo" panel: null | { focus: "G9" | null }
   chats: [],
   pinnedChats: [],
   feedback: {},
@@ -98,24 +106,32 @@ function systemTheme() {
   }
 }
 
-function init() {
-  let chats = loadJSON(UI_KEYS.chats, null);
-  if (!Array.isArray(chats)) {
-    // One-time import of a Phase 2 conversation (stored under KEYS.messages).
-    const legacy = loadJSON(KEYS.messages, []);
-    chats =
-      Array.isArray(legacy) && legacy.length > 0
-        ? [{ id: newId(), updatedAt: Date.now(), messages: legacy }]
-        : [];
+/**
+ * Chats saved under `key`. A demo persona gets its seeded, read-only
+ * conversations (lib/personaDemos.js), re-seeded when the stored seed version
+ * is older than DEMO_SEED_VERSION. The persona's own new chats are kept.
+ */
+function loadChats(key, account) {
+  if (!key) return [];
+  let chats = loadJSON(key, null);
+  if (account?.kind === "demo" && needsReseed(chats, loadJSON(seedVersionKey(key), 0))) {
+    chats = mergeSeeds(chats, account.personaId);
+    saveJSON(key, chats);
+    saveJSON(seedVersionKey(key), DEMO_SEED_VERSION);
   }
+  if (!Array.isArray(chats)) chats = [];
   // A nudge still waiting for wording when the page closed: show it now.
-  chats = chats.map((c) => ({
-    ...c,
-    messages: c.messages.map((m) =>
-      m.nudge?.pending ? { ...m, nudge: { ...m.nudge, pending: false } } : m,
-    ),
-  }));
-  const activeChatId = loadJSON(UI_KEYS.activeChat, null);
+  return chats
+    .filter((c) => c && Array.isArray(c.messages))
+    .map((c) => ({
+      ...c,
+      messages: c.messages.map((m) => (m.nudge?.pending ? { ...m, nudge: { ...m.nudge, pending: false } } : m)),
+    }));
+}
+
+function init() {
+  // Chats are loaded per account by actions.setAccount (after /api/auth/me).
+  const chats = [];
   const lang = loadJSON(KEYS.lang, "en");
   // Same key as before: "light" | "dark", or null/missing = follow the system.
   const storedTheme = loadJSON(UI_KEYS.theme, null);
@@ -129,6 +145,9 @@ function init() {
     temporaryMode: false,
     textSize: TEXT_SCALE[loadJSON(UI_KEYS.textSize, "medium")] ? loadJSON(UI_KEYS.textSize, "medium") : "medium",
     noticeSeen: loadJSON(UI_KEYS.noticeSeen, false) === true,
+    account: undefined,
+    chatsKey: null,
+    guidePanel: null,
     chats,
     pinnedChats: (() => {
       const pins = loadJSON(UI_KEYS.pinnedChats, []);
@@ -142,7 +161,7 @@ function init() {
     learningSupport: loadJSON(UI_KEYS.learningSupport, true) !== false,
     // Browser-session counters: a new tab / session starts at zero.
     session: loadSession(sessionStore()),
-    activeChatId: chats.some((c) => c.id === activeChatId) ? activeChatId : null,
+    activeChatId: null,
     lowMoodCount: loadJSON(KEYS.lowMoodCount, 0),
     nudgeHistory: loadJSON(KEYS.nudgeHistory, []),
     sessionStart: readSessionStart(),
@@ -157,7 +176,7 @@ const PERSIST = {
   lang: KEYS.lang,
   lowMoodCount: KEYS.lowMoodCount,
   nudgeHistory: KEYS.nudgeHistory,
-  chats: UI_KEYS.chats,
+  // chats: saved under state.chatsKey (per account), see setState.
   activeChatId: UI_KEYS.activeChat,
   textSize: UI_KEYS.textSize,
   noticeSeen: UI_KEYS.noticeSeen,
@@ -181,6 +200,10 @@ export function getState() {
 function setState(patch) {
   state = { ...getState(), ...patch };
   for (const key of Object.keys(patch)) {
+    if (key === "chats") {
+      if (state.chatsKey) saveJSON(state.chatsKey, SAVE_FILTER.chats(patch.chats));
+      continue;
+    }
     if (PERSIST[key]) saveJSON(PERSIST[key], SAVE_FILTER[key] ? SAVE_FILTER[key](patch[key]) : patch[key]);
   }
   listeners.forEach((l) => l());
@@ -198,6 +221,8 @@ export function useAppState() {
 // ---- selectors ----
 
 export function chatTitle(chat, fallback) {
+  // Seeded persona demo conversations carry a title in both languages.
+  if (chat.titles) return chat.titles[getState().lang] ?? chat.title;
   if (typeof chat.title === "string" && chat.title.trim() !== "") return sanitize(chat.title.trim());
   const first = chat.messages.find((m) => m.role === "user");
   if (!first) return fallback;
@@ -243,9 +268,60 @@ export const actions = {
    * (new session start, sharing OFF).
    */
   forgetEverything: (alsoKeep = []) => {
+    const account = getState().account;
     clearLocalData([KEYS.lang, UI_KEYS.theme, UI_KEYS.textSize, ...alsoKeep]);
     state = init();
     listeners.forEach((l) => l());
+    if (account !== undefined) actions.setAccount(account);
+  },
+
+  /**
+   * The signed-in session from /api/auth/me (or null). Switches to that
+   * session's own chat list; other accounts' chats are never loaded.
+   */
+  setAccount: (account, { openFirstSeed = false } = {}) => {
+    const s = getState();
+    const chatsKey = chatsKeyFor(account);
+    const chats = loadChats(chatsKey, account);
+    const stored = loadJSON(UI_KEYS.activeChat, null);
+    const first = account?.kind === "demo" ? firstSeedChatId(account.personaId) : null;
+    let activeChatId = chats.some((c) => c.id === stored) ? stored : null;
+    // Persona login: open the first seeded conversation at once (no API call).
+    if (first && chats.some((c) => c.id === first) && (openFirstSeed || activeChatId === null)) activeChatId = first;
+    state = { ...s, account: account ?? null, chatsKey, guidePanel: null };
+    setState({ chats, activeChatId, temporaryMode: false });
+  },
+
+  /** Settings "Reset demo chats" (persona sessions): restores the seeded conversations. */
+  resetDemoChats: () => {
+    const s = getState();
+    if (s.account?.kind !== "demo" || !s.chatsKey) return;
+    const chats = mergeSeeds(s.chats, s.account.personaId);
+    saveJSON(seedVersionKey(s.chatsKey), DEMO_SEED_VERSION);
+    setState({ chats, activeChatId: firstSeedChatId(s.account.personaId), temporaryMode: false });
+  },
+
+  /** "Guidelines in this demo" side panel (persona sessions). focus: "G9" or null. */
+  openGuides: (focus = null) => setState({ guidePanel: { focus } }),
+  closeGuides: () => setState({ guidePanel: null }),
+
+  /** Settings "Clear chats on this device": every account's and persona's chats in this browser. */
+  clearDeviceChats: () => {
+    try {
+      const keys = [];
+      for (let i = 0; i < window.localStorage.length; i++) {
+        const key = window.localStorage.key(i);
+        if (isChatsKey(key) || key === UI_KEYS.chats || key === KEYS.messages) keys.push(key);
+      }
+      keys.forEach((key) => window.localStorage.removeItem(key));
+    } catch {
+      // storage blocked
+    }
+    const s = getState();
+    state = { ...s, chats: [], activeChatId: null };
+    setState({ chats: [], activeChatId: null, pinnedChats: [], feedback: {} });
+    // A persona session gets its seeded demo conversations back at once.
+    if (s.account?.kind === "demo") actions.resetDemoChats();
   },
 
   /** Starts a new conversation. Session timer and counters are NOT reset. */
