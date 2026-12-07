@@ -2,8 +2,12 @@
 // Visual self-review: saves PNGs of the main screens to .screenshots/.
 // Uses playwright-core with the installed Chrome (channel "chrome"); it never
 // downloads a browser. Start the app first (npm run dev or npm start), then:
-//   node scripts/screenshots.mjs [baseUrl] [all|themes|responsive]
+//   node scripts/screenshots.mjs [baseUrl] [all|themes|responsive|settings]
 //   (default http://localhost:3000, all)
+// "settings" opens the Settings dialog and saves every category at 1440 and
+// 390 wide, light and dark, to .screenshots/settings/ (plus the phone category
+// list and a confirm dialog), and prints horizontal overflow or controls cut
+// off at the dialog edge.
 // "responsive" saves every main page at 1440, 1024, 768 and 390 wide to
 // .screenshots/responsive/ and prints horizontal overflow per shot. For
 // /insights with a demo session, start the server with DEMO_ONLY=true (the
@@ -94,7 +98,7 @@ async function sessionCookies(persona) {
   return cookieCache.get(persona);
 }
 
-async function shoot({ name, path, withChat = false, theme, lang = "en", viewport, click, full = false, persona = "trisha", chats = [SAMPLE_CHAT, ...OLDER] }) {
+async function shoot({ name, path, withChat = false, theme, lang = "en", viewport, click, full = false, persona = "trisha", chats = [SAMPLE_CHAT, ...OLDER], act }) {
   const context = await browser.newContext({ viewport, deviceScaleFactor: 1, colorScheme: theme });
   if (persona) await context.addCookies(await sessionCookies(persona));
   const page = await context.newPage();
@@ -111,6 +115,7 @@ async function shoot({ name, path, withChat = false, theme, lang = "en", viewpor
       }
     }
   }
+  if (act) await act(page);
   await page.waitForTimeout(400);
   if (full) {
     // Scroll through once so the scroll animations have run, then check overflow.
@@ -153,7 +158,7 @@ if (MODE === "all" || MODE === "themes") {
   // Bangla, to compare the visual size with English.
   await shoot({ name: "chat-messages-bn-light", path: "/", withChat: true, theme: "light", lang: "bn", viewport: desktop });
   await shoot({ name: "chat-empty-bn-light", path: "/", theme: "light", lang: "bn", viewport: desktop, click: "নতুন চ্যাট" });
-  // Settings popover open.
+  // Settings dialog open.
   await shoot({ name: "settings-open-light", path: "/", withChat: true, theme: "light", viewport: desktop, click: "Settings" });
   // Mobile.
   await shoot({ name: "mobile-chat-light", path: "/", withChat: true, theme: "light", viewport: mobile });
@@ -184,6 +189,54 @@ if (MODE === "all" || MODE === "responsive") {
     const viewport = { width, height: width === 390 ? 844 : width === 768 ? 1024 : 900 };
     for (const p of PAGES) await shoot({ ...p, name: `responsive/${p.name}-${width}`, theme: "light", viewport });
   }
+}
+
+if (MODE === "all" || MODE === "settings") {
+  await mkdir(`${OUT}/settings`, { recursive: true });
+  const CATS = ["General", "Learning", "Nudges", "Privacy", "Data", "Account", "About"];
+  // Opens Settings (through the drawer on phones), then a category tab.
+  const openSettings = (category, extra) => async (page) => {
+    const phone = page.viewportSize().width < 640;
+    if (phone) await page.getByRole("button", { name: "Toggle sidebar" }).first().click();
+    await page.waitForTimeout(250);
+    await page.getByRole("button", { name: "Settings", exact: true }).click();
+    await page.waitForTimeout(250);
+    if (category) await page.getByRole("tab", { name: category, exact: true }).click();
+    if (extra) await extra(page);
+    await page.waitForTimeout(250);
+    // Controls cut off at the dialog edge, and sideways scrolling inside it.
+    const issues = await page.evaluate(() => {
+      const dlg = document.querySelector('[role=dialog][aria-modal=true]');
+      if (!dlg) return ["no dialog"];
+      const box = dlg.getBoundingClientRect();
+      const out = [];
+      for (const el of dlg.querySelectorAll("button, select, a, [role=switch]")) {
+        const r = el.getBoundingClientRect();
+        if (r.width === 0 || r.height === 0) continue;
+        if (r.left < box.left - 0.5 || r.right > box.right + 0.5) out.push(`cut: ${el.textContent.trim().slice(0, 30) || el.getAttribute("aria-label")}`);
+      }
+      for (const el of dlg.querySelectorAll("*")) {
+        if (el.scrollWidth > el.clientWidth + 1 && /(auto|scroll)/.test(getComputedStyle(el).overflowX)) out.push(`x-scroll: ${el.className}`.slice(0, 80));
+      }
+      return out;
+    });
+    if (issues.length) console.log(`SETTINGS ISSUE: ${issues.join(" | ")}`);
+  };
+  for (const theme of ["light", "dark"]) {
+    for (const width of [1440, 390]) {
+      const viewport = { width, height: width === 390 ? 844 : 900 };
+      for (const cat of CATS) {
+        await shoot({ name: `settings/${cat.toLowerCase()}-${width}-${theme}`, path: "/", withChat: true, theme, viewport, act: openSettings(cat) });
+      }
+      if (width === 390) await shoot({ name: `settings/list-390-${theme}`, path: "/", withChat: true, theme, viewport, act: openSettings(null) });
+    }
+  }
+  await shoot({ name: "settings/general-1440-bn-light", path: "/", withChat: true, theme: "light", lang: "bn", viewport: desktop, act: async (page) => {
+    await page.getByRole("button", { name: "সেটিংস", exact: true }).click();
+  } });
+  await shoot({ name: "settings/confirm-1440-light", path: "/", withChat: true, theme: "light", viewport: desktop, act: openSettings("Data", async (page) => {
+    await page.getByRole("button", { name: /^Clear.*Clear chats on this device$/ }).click();
+  }) });
 }
 
 await browser.close();

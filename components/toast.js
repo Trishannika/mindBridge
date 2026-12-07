@@ -16,7 +16,7 @@ function emit() {
   listeners.forEach((l) => l());
 }
 
-/** @param {"copied" | "deleted" | "renamed" | "stopped" | "cleared" | "feedbackSaved" | "feedbackRemoved" | "pinned" | "unpinned" | "exported" | "checkInCleared" | "demoReset"} key */
+/** @param {"copied" | "deleted" | "renamed" | "stopped" | "cleared" | "feedbackSaved" | "feedbackRemoved" | "pinned" | "unpinned" | "exported" | "checkInCleared" | "demoReset" | "saved" | "accountDeleted"} key */
 export function toast(key) {
   const id = nextId++;
   items = [...items.filter((t) => t.key !== key), { id, key }].slice(-3);
@@ -44,7 +44,7 @@ export function Toaster() {
     <div
       role="status"
       aria-live="polite"
-      className="pointer-events-none fixed inset-x-0 bottom-20 z-[60] flex flex-col items-center gap-2 px-4"
+      className="pointer-events-none fixed inset-x-0 bottom-20 z-[80] flex flex-col items-center gap-2 px-4"
     >
       {list.map((item) => (
         <div

@@ -25,6 +25,7 @@ import { isOptedIn, setOptIn } from "../lib/telemetry.js";
 import { EMPTY_SESSION, loadSession, saveSession } from "../lib/sessionState.js";
 import { chatsKeyFor, isChatsKey, migrateLegacyDemoKey } from "../lib/chatKeys.js";
 import { DEMO_SEED_VERSION, firstSeedChatId, mergeSeeds, needsReseed, seedVersionKey } from "../lib/personaDemos.js";
+import { DEFAULT_NUDGE_PREFS, NUDGE_PREFS_KEY, normalizeNudgePrefs } from "../lib/nudgePrefs.js";
 
 export const UI_KEYS = {
   chats: "mindbridge.chats", // legacy (before accounts); only removed by "Clear chats on this device"
@@ -37,6 +38,8 @@ export const UI_KEYS = {
   feedback: "mindbridge.feedback", // { [messageId]: "up" | "down" }, local only
   responseStyle: "mindbridge.responseStyle", // { length, tone } presets
   learningSupport: "mindbridge.learningSupport", // G8 setting, default true
+  langPref: "mindbridge.langPref", // "auto" (language from the browser) | "manual" (KEYS.lang)
+  nudgePrefs: NUDGE_PREFS_KEY, // Settings > Nudges (lib/nudgePrefs.js), all on by default
   // "mindbridge.session" (sessionStorage): G1/G2/G5 counters, lib/sessionState.js
 };
 
@@ -45,6 +48,7 @@ export const TEXT_SCALE = { small: 0.9, medium: 1, large: 1.15 };
 const SERVER_STATE = Object.freeze({
   hydrated: false,
   lang: "en",
+  langPref: "manual", // "auto" | "manual"
   theme: "light",
   themePref: "system", // "light" | "dark" | "system"
   sidebarCollapsed: false, // desktop only, in memory (not stored)
@@ -59,6 +63,7 @@ const SERVER_STATE = Object.freeze({
   feedback: {},
   responseStyle: DEFAULT_STYLE,
   learningSupport: true,
+  nudgePrefs: DEFAULT_NUDGE_PREFS,
   session: EMPTY_SESSION,
   activeChatId: null,
   lowMoodCount: 0,
@@ -95,6 +100,16 @@ function sessionStore() {
     return window.sessionStorage;
   } catch {
     return null;
+  }
+}
+
+/** "Auto-detect" language: Bangla when the browser prefers it, else English. */
+function browserLang() {
+  try {
+    const list = window.navigator.languages?.length ? window.navigator.languages : [window.navigator.language];
+    return list.some((l) => /^bn(-|$)/i.test(String(l ?? ""))) ? "bn" : "en";
+  } catch {
+    return "en";
   }
 }
 
@@ -140,13 +155,15 @@ function loadChats(key, account) {
 function init() {
   // Chats are loaded per account by actions.setAccount (after /api/auth/me).
   const chats = [];
-  const lang = loadJSON(KEYS.lang, "en");
+  const langPref = loadJSON(UI_KEYS.langPref, "manual") === "auto" ? "auto" : "manual";
+  const lang = langPref === "auto" ? browserLang() : loadJSON(KEYS.lang, "en");
   // Same key as before: "light" | "dark", or null/missing = follow the system.
   const storedTheme = loadJSON(UI_KEYS.theme, null);
   const themePref = storedTheme === "light" || storedTheme === "dark" ? storedTheme : "system";
   return {
     hydrated: true,
     lang: lang === "bn" ? "bn" : "en",
+    langPref,
     theme: themePref === "system" ? systemTheme() : themePref,
     themePref,
     sidebarCollapsed: false,
@@ -167,6 +184,7 @@ function init() {
     })(),
     responseStyle: normalizeStyle(loadJSON(UI_KEYS.responseStyle, DEFAULT_STYLE)),
     learningSupport: loadJSON(UI_KEYS.learningSupport, true) !== false,
+    nudgePrefs: normalizeNudgePrefs(loadJSON(UI_KEYS.nudgePrefs, null)),
     // Browser-session counters: a new tab / session starts at zero.
     session: loadSession(sessionStore()),
     activeChatId: null,
@@ -192,6 +210,8 @@ const PERSIST = {
   feedback: UI_KEYS.feedback,
   responseStyle: UI_KEYS.responseStyle,
   learningSupport: UI_KEYS.learningSupport,
+  langPref: UI_KEYS.langPref,
+  nudgePrefs: UI_KEYS.nudgePrefs,
   // theme is saved by setThemePref (null = system), not here.
 };
 
@@ -245,7 +265,16 @@ export function activeMessages(s) {
 // ---- actions ----
 
 export const actions = {
-  setLang: (lang) => setState({ lang }),
+  /** A chosen language (also from the login page) turns "Auto-detect" off. */
+  setLang: (lang) => setState({ lang: lang === "bn" ? "bn" : "en", langPref: "manual" }),
+  /** Settings > Language: "auto" | "bn" | "en". The resolved language is stored in KEYS.lang as before. */
+  setLangPref: (pref) => {
+    if (pref === "auto") setState({ langPref: "auto", lang: browserLang() });
+    else actions.setLang(pref);
+  },
+  /** Settings > Nudges: name is breakReminders | tryItFirst | privacyWarnings. */
+  setNudgePref: (name, on) =>
+    setState({ nudgePrefs: normalizeNudgePrefs({ ...getState().nudgePrefs, [name]: Boolean(on) }) }),
   /** pref: "light" | "dark" | "system" (stored as null, as before). */
   setThemePref: (pref) => {
     const themePref = pref === "light" || pref === "dark" ? pref : "system";
@@ -277,7 +306,7 @@ export const actions = {
    */
   forgetEverything: (alsoKeep = []) => {
     const account = getState().account;
-    clearLocalData([KEYS.lang, UI_KEYS.theme, UI_KEYS.textSize, ...alsoKeep]);
+    clearLocalData([KEYS.lang, UI_KEYS.langPref, UI_KEYS.theme, UI_KEYS.textSize, ...alsoKeep]);
     state = init();
     listeners.forEach((l) => l());
     if (account !== undefined) actions.setAccount(account);

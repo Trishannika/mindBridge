@@ -4,8 +4,9 @@
 // Logo + "MindVero" wordmark and collapse button, New chat, search, past chats (localStorage) grouped by date
 // with a "..." menu per chat (Rename, Pin, Export, Delete with confirm) and a
 // "Pinned" group above Today, then a
-// bottom area with page links and a Settings popover (language, theme,
-// statistics switch). The ?debug=1 panel shows at the bottom when enabled.
+// bottom area with page links and the Settings item, which opens the Settings
+// dialog (components/SettingsDialog.js). The ?debug=1 panel shows at the bottom
+// when enabled.
 
 import { Skeleton } from "./Skeleton.js";
 import { useEffect, useRef, useState } from "react";
@@ -25,6 +26,7 @@ import {
   PinOff,
   Plus,
   Search,
+  Settings,
   ShieldCheck,
   Trash2,
   X,
@@ -34,7 +36,8 @@ import { splitPinned } from "../lib/chatTools.js";
 import { toast } from "./toast.js";
 import Logo from "./Logo.js";
 import DebugPanel from "./DebugPanel.js";
-import SettingsPopover from "./SettingsPopover.js";
+import SettingsDialog from "./SettingsDialog.js";
+import { logOut } from "./session.js";
 import { UI } from "./uiText.js";
 import { actions, chatTitle, useAppState } from "./appStore.js";
 import { groupChats } from "./chatGroups.js";
@@ -48,15 +51,7 @@ const DEMO_ONLY = process.env.NEXT_PUBLIC_DEMO_ONLY === "true";
 function AccountBox({ account, lang, t }) {
   const router = useRouter();
   /** Logs out. The chats stay in this browser (under this account's key). */
-  async function logout() {
-    try {
-      await fetch("/api/auth/logout", { method: "POST" });
-    } catch {
-      // the cookie expires on its own
-    }
-    actions.setAccount(null);
-    router.push("/login");
-  }
+  const logout = () => logOut(router);
   if (account === undefined)
     return (
       <div className="flex h-9 flex-col justify-center gap-1.5 px-2.5" aria-hidden>
@@ -220,6 +215,8 @@ export default function Sidebar({ onClose, closeButtonRef }) {
   const t = UI[s.lang];
   const pathname = usePathname();
   const router = useRouter();
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const settingsButtonRef = useRef(null);
 
   function goToChat() {
     if (pathname !== "/") router.push("/");
@@ -419,7 +416,24 @@ export default function Sidebar({ onClose, closeButtonRef }) {
             })}
           </ul>
         </nav>
-        <SettingsPopover itemClass={itemBase} />
+        <button
+          ref={settingsButtonRef}
+          type="button"
+          onClick={() => setSettingsOpen(true)}
+          aria-haspopup="dialog"
+          aria-expanded={settingsOpen}
+          className={`${itemBase} mt-0.5 text-fg/90 ${settingsOpen ? "bg-hover" : "hover:bg-hover"}`}
+        >
+          <Settings className="h-4 w-4 shrink-0 text-muted" strokeWidth={1.75} aria-hidden />
+          {t.settings}
+        </button>
+        {settingsOpen && (
+          <SettingsDialog
+            onClose={() => setSettingsOpen(false)}
+            onNavigate={onClose}
+            returnFocusRef={settingsButtonRef}
+          />
+        )}
         <div className="mt-1 border-t border-line pt-1">
           <AccountBox account={s.account} lang={s.lang} t={t} />
         </div>

@@ -47,6 +47,10 @@
 
 ## Nudge card
 - Every nudge card has three buttons: thanks / not now / why did I see this.
+- Settings > Nudges can hide break, try-it-first and privacy-warning CARDS (`lib/nudgePrefs.js`, applied in ChatView after the rules; display only). Support for serious topics and help_request are always shown and cannot be turned off.
+
+## Settings
+- Settings is a dialog (`components/SettingsDialog.js`, rows in `lib/settingsModel.js`). Keep the existing localStorage keys; new keys: `mindbridge.langPref`, `mindbridge.nudgePrefs`. Anonymous statistics stay OFF by default. Tests: `lib/settings.test.mjs`.
 
 ## Privacy and data
 - Accounts store only email and password hash. Chat text and nudge events are never linked to an account.
@@ -73,6 +77,7 @@
 - `proxy.js` (Next.js 16 name for middleware, logic in `lib/routeGuard.js`): every page except /login, /register, /privacy, /support needs a session. `/api/chat` and `/api/nudge` return 401 without one (checked in the routes too). Demo sessions do not see /insights unless DEMO_ONLY is on.
 - Register and login: rate limit 10 per hour per IP, generic errors that never reveal whether an email exists. Never log emails, passwords or tokens; log only `[auth] register|login failed: <name> <code>`.
 - `/api/auth/me` returns only `{ kind, email, storageId }` or `{ kind: "demo", personaId }`. Never `passwordHash` or the raw user id.
+- `DELETE /api/auth/me` (Settings > Account > "Delete my account") deletes only the caller's own `users` record (id from the session cookie, never from the request), needs an account session (401 without, 403 for demo), rate limit 5 per hour per IP, clears the cookie. Browser chats are not touched.
 
 ## Secrets
 - `GEMINI_API_KEY` stays on the server only.

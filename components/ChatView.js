@@ -39,6 +39,7 @@ const SUGGESTION_ICONS = { plan: ListTodo, explain: BookOpen, summary: FileText,
 import { recordShown } from "../lib/rules.js";
 import { scrollPlan } from "../lib/scrollPlan.js";
 import { planTurn } from "../lib/chatTurn.js";
+import { visibleNudge } from "../lib/nudgePrefs.js";
 import { safetyReplyKey, safetyReplyText } from "../lib/safetyCategories.js";
 
 // Phase 3: at most this many recent, sanitized messages go to the provider.
@@ -120,7 +121,7 @@ async function sendMessage(
   const at = Date.now();
   // Rules run on every message (lib/chatTurn.js -> lib/rules.js). Gemini never decides.
   // The raw file text is checked here too (serious phrase / personal info); it is not stored.
-  const { nudge, blockGemini, safety, scripted, lang: msgLang, nextLowMoodCount, nextSession } = planTurn({
+  const { nudge: plannedNudge, blockGemini, safety, scripted, lang: msgLang, nextLowMoodCount, nextSession } = planTurn({
     text,
     now: at,
     sessionStart: st.sessionStart,
@@ -132,6 +133,10 @@ async function sendMessage(
     session: st.session,
     uiLang: st.lang,
   });
+  // Settings > Nudges may hide some cards (break, try-it-first, privacy).
+  // Display only: the rules, the Gemini block and the fixed replies are
+  // unchanged, and Support for serious topics is always shown (lib/nudgePrefs.js).
+  const nudge = visibleNudge(plannedNudge, st.nudgePrefs, { safety });
 
   const userMsg = {
     id: newId(),
