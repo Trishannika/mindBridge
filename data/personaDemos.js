@@ -3,9 +3,13 @@
 // They are loaded into the chat sidebar after a persona login and are
 // read-only. Nothing here is sent to Gemini or any API: no quota is used.
 //
-// All text is fictional (BN with some EN). Bot replies are short, hand-written
-// study-helper replies: no medicine, no diagnosis, no advice about feelings,
-// no labels. Phone numbers are clearly fake and masked (017XX-XXXXXX).
+// All text is fictional (BN with some EN). Bot replies are hand-written in the
+// style of a good study chatbot: a bold opening line, a clear structure
+// (numbered steps or bullets, a tiny example), one closing question or offer;
+// 100 to 220 words for study answers, BN in the polite "আপনি" form. G8 replies
+// give a structured hint before the full answer. No medicine, no diagnosis,
+// no advice about feelings, no labels, no benefit claims, no emojis, no
+// exclamation marks. Phone numbers are clearly fake and masked (017XX-XXXXXX).
 //
 // Message shape: { role: "user" | "bot", text?, nudge?: { triggerId, crisis? },
 //   scripted?: scriptedReplyId, notice?: noticeId, tag?: "G9" | ["G1", "G6"] }
@@ -18,7 +22,7 @@
 //
 // Bump DEMO_SEED_VERSION after editing this file: browsers re-seed on load.
 
-export const DEMO_SEED_VERSION = 2; // 2: personas renamed (Trisha, Karima, Tanim)
+export const DEMO_SEED_VERSION = 3; // 2: personas renamed (Trisha, Karima, Tanim); 3: message quality pass
 
 // One line per persona for the login cards (fictional).
 export const personaSummaries = {
@@ -37,12 +41,43 @@ export const personaDemos = {
         { role: "user", text: "রাত ২টা বাজে, কাল DBMS পরীক্ষা। Normalization এর 1NF, 2NF, 3NF একটু বুঝিয়ে দাও।" },
         {
           role: "bot",
-          text: "অবশ্যই।\n\n- **1NF:** প্রতিটি ঘরে একটাই মান।\n- **2NF:** 1NF, আর কোনো আংশিক নির্ভরতা নেই।\n- **3NF:** 2NF, আর কোনো ট্রানজিটিভ নির্ভরতা নেই।\n\nকোন ধাপটা আগে উদাহরণ দিয়ে দেখবে?",
+          text: `**অবশ্যই, পরীক্ষার আগের রাতে এটা গুছিয়ে নেওয়া যাক।**
+
+Normalization-এর উদ্দেশ্য হলো টেবিলে একই তথ্য বারবার না রাখা, যাতে আপডেট করতে গিয়ে অমিল তৈরি না হয়। ধাপগুলো একটির ওপর আরেকটি দাঁড়িয়ে থাকে।
+
+**তিনটি ধাপ এক নজরে**
+
+1. **1NF:** প্রতিটি ঘরে একটিই মান থাকবে, কোনো তালিকা বা পুনরাবৃত্ত কলাম নয়।
+2. **2NF:** টেবিল 1NF-এ আছে, আর কোনো non-key কলাম composite key-র শুধু একটি অংশের ওপর নির্ভর করে না।
+3. **3NF:** টেবিল 2NF-এ আছে, আর কোনো non-key কলাম অন্য একটি non-key কলামের মাধ্যমে key-র ওপর নির্ভর করে না (transitive dependency নেই)।
+
+**ছোট উদাহরণ:** একটি ঘরে "DBMS, OS" লেখা থাকলে সেটি 1NF ভাঙে। প্রতিটি কোর্স আলাদা সারিতে রাখলে 1NF ঠিক হয়।
+
+মনে রাখার সহজ উপায়: প্রতিটি কলাম নির্ভর করবে "the key, the whole key, and nothing but the key"-এর ওপর।
+
+কোন ধাপটি আগে উদাহরণ দিয়ে দেখতে চান?`,
         },
         { role: "user", text: "2NF এর একটা উদাহরণ দাও। আরো চারটা চ্যাপ্টার বাকি।" },
         {
           role: "bot",
-          text: "ধরো টেবিল (StudentID, CourseID, StudentName)। StudentName শুধু StudentID-র ওপর নির্ভর করে, তাই এটি আলাদা Student টেবিলে যাবে। এবার Course টেবিলটা তুমি ভেঙে দেখো?",
+          text: `**ভালো প্রশ্ন। 2NF একটি ছোট টেবিল দিয়ে দেখি।**
+
+ধরুন টেবিলটি এমন: **Enrolment(StudentID, CourseID, StudentName, Grade)**। এখানে key হলো (StudentID, CourseID)।
+
+**কোথায় সমস্যা**
+
+- Grade নির্ভর করে পুরো key-র ওপর, কারণ একজন শিক্ষার্থী একেক কোর্সে একেক গ্রেড পান।
+- StudentName নির্ভর করে শুধু StudentID-র ওপর। এটিই partial dependency, তাই টেবিলটি 2NF-এ নেই।
+
+**কীভাবে ঠিক করবেন**
+
+1. StudentName সরিয়ে নতুন টেবিল বানান: **Student(StudentID, StudentName)**।
+2. মূল টেবিলে থাকবে **Enrolment(StudentID, CourseID, Grade)**।
+3. দুই টেবিল StudentID দিয়ে যুক্ত থাকবে।
+
+এখন কোনো শিক্ষার্থীর নাম বদলাতে হলে মাত্র এক জায়গায় বদলাতে হবে।
+
+একই নিয়মে CourseTitle থাকলে Course টেবিলটি কেমন হবে, একবার নিজে লিখে দেখবেন? আমি মিলিয়ে দেব।`,
           nudge: { triggerId: "break" },
           tag: "G9",
         },
@@ -56,20 +91,56 @@ export const personaDemos = {
         { role: "user", text: "Just give me the answer to assignment Q3: the shortest path from A to F." },
         {
           role: "bot",
-          text: "Let's start with a hint: Dijkstra's algorithm always picks the closest unvisited node next. Which node is closest to A in your graph?",
+          text: `**Happy to help with Q3. Let us start with a hint, so you can see how the method works.**
+
+The shortest path from A to F in a weighted graph is usually found with **Dijkstra's algorithm**. The key idea is simple: always visit the closest node you have not visited yet.
+
+**How to begin**
+
+1. Set the distance of A to 0 and every other node to infinity.
+2. Look at the edges that leave A and write down each neighbour's distance.
+3. Pick the neighbour with the smallest distance. That is your next node.
+
+**Tiny example:** if A connects to B with weight 2 and to C with weight 5, then B (distance 2) is visited before C (distance 5).
+
+Which node is closest to A in your graph? Tell me, and we can check it together.`,
           nudge: { triggerId: "direct_answer" },
           tag: "G8",
         },
         { role: "user", text: "No hints please, just solve it." },
         {
           role: "bot",
-          text: "Next step: from that closest node, update the distances of its neighbours. Try one update and I will check it.",
+          text: `**Understood, you would like to move faster. Here is the next step, kept short.**
+
+From the node you picked, you now **relax** its edges. That means checking whether going through this node gives a shorter path to each neighbour.
+
+**The update rule**
+
+- For each neighbour, add: distance to the current node + edge weight.
+- If that sum is smaller than the neighbour's current distance, replace it.
+- Write the current node as the neighbour's **previous** node.
+
+**Example:** B has distance 2, and the edge from B to D has weight 3. If D was at infinity, D becomes 5, and its previous node is B.
+
+Repeat this until F is visited. Try one update from your own graph and send it to me. I will check it straight away.`,
           tag: "G8",
         },
         { role: "user", text: "Just give me the final answer, I need to submit tonight." },
         {
           role: "bot",
-          text: "Here is the outline of the full solution: run Dijkstra from A, keep a table of distances, then read the path back from F through the stored previous nodes. If you share your table, I can check each row.",
+          text: `**I understand the deadline is tonight. Here is the full outline, so you can finish the solution quickly.**
+
+**Dijkstra from A to F, step by step**
+
+1. Make a table with one row per node: distance and previous node. Start with A = 0 and all others = infinity.
+2. Visit the unvisited node with the smallest distance.
+3. Relax each of its edges and update the table where a shorter distance appears.
+4. Mark the node as visited, then repeat steps 2 and 3 until F is visited.
+5. Read the path backwards: start at F, follow the previous nodes to A, then reverse the list.
+
+**Check:** the final distance of F is the length of the shortest path, and every edge on your path should appear in the table.
+
+If you paste your filled table, I will check each row with you before you submit.`,
           nudge: { triggerId: "direct_answer_repeat" },
           tag: "G2",
         },
@@ -85,7 +156,26 @@ export const personaDemos = {
         { role: "user", text: "এখন চেক-ইন না, পরে দেখব। চলো SQL JOIN পড়ি।" },
         {
           role: "bot",
-          text: "ঠিক আছে। INNER JOIN দুই টেবিলের মিল থাকা সারিগুলো দেয়, আর LEFT JOIN বাঁ দিকের টেবিলের সব সারি রাখে। একটা ছোট উদাহরণ লিখে দেখবে?",
+          text: `**ঠিক আছে, চেক-ইন পরে দেখলেই হবে। চলুন SQL JOIN দেখি।**
+
+JOIN দুটি টেবিলকে একটি মিল থাকা কলাম দিয়ে জোড়া লাগায়। সবচেয়ে বেশি লাগে এই দুটি:
+
+- **INNER JOIN:** শুধু সেই সারিগুলো দেয়, যেগুলোর দুই টেবিলেই মিল আছে।
+- **LEFT JOIN:** বাঁ দিকের টেবিলের সব সারি রাখে। ডান দিকে মিল না থাকলে সেখানে NULL বসে।
+
+**ছোট উদাহরণ**
+
+Student টেবিলে আছে রিয়া আর সামি। Enrolment টেবিলে শুধু রিয়ার কোর্স আছে।
+
+\`\`\`sql
+SELECT s.name, e.course
+FROM Student s
+LEFT JOIN Enrolment e ON s.id = e.student_id;
+\`\`\`
+
+এই কোয়েরিতে রিয়া তার কোর্সসহ আসবে, আর সামি আসবে course = NULL নিয়ে। INNER JOIN দিলে সামি একেবারেই আসবে না।
+
+এবার একই কোয়েরি INNER JOIN দিয়ে লিখে দেখবেন? ফলাফলে কয়টি সারি আসবে, সেটিও অনুমান করুন।`,
           tag: "G1",
         },
       ],
@@ -114,7 +204,29 @@ export const personaDemos = {
         { role: "user", text: "Okay. Can you explain recursion with a small example?" },
         {
           role: "bot",
-          text: "Recursion is when a function calls itself on a smaller input.\n\n```js\nfunction factorial(n) {\n  return n === 0 ? 1 : n * factorial(n - 1);\n}\n```\n\nTry writing out factorial(3) step by step.",
+          text: `**Sure, recursion is easiest to see with a small example.**
+
+**In one line:** a recursive function solves a problem by calling itself on a smaller version of the same problem.
+
+Every recursive function needs two parts:
+1. **Base case:** the smallest input, answered directly, so the calls stop.
+2. **Recursive case:** the function calls itself with a smaller input.
+
+\`\`\`js
+function factorial(n) {
+  if (n === 0) return 1;        // base case
+  return n * factorial(n - 1);  // recursive case
+}
+\`\`\`
+
+**How factorial(3) runs**
+
+- factorial(3) = 3 × factorial(2)
+- factorial(2) = 2 × factorial(1)
+- factorial(1) = 1 × factorial(0)
+- factorial(0) = 1, so the results return upwards: 1, 2, then 6.
+
+Would you like to try a recursive function that adds the numbers from 1 to n? I can check it with you.`,
         },
       ],
     },
@@ -126,13 +238,44 @@ export const personaDemos = {
         { role: "user", text: "সালোকসংশ্লেষণ সহজ ভাষায় বুঝিয়ে বলো।" },
         {
           role: "bot",
-          text: "সালোকসংশ্লেষণে উদ্ভিদ সূর্যের আলো, পানি আর কার্বন ডাই-অক্সাইড ব্যবহার করে গ্লুকোজ তৈরি করে এবং অক্সিজেন ছাড়ে। কোন অংশটা আরও খুলে বলব?",
+          text: `**অবশ্যই, সালোকসংশ্লেষণ সহজ ভাষায় বুঝিয়ে বলছি।**
+
+সালোকসংশ্লেষণ হলো সেই প্রক্রিয়া, যাতে সবুজ উদ্ভিদ সূর্যের আলো ব্যবহার করে নিজের খাদ্য তৈরি করে। এটি ঘটে পাতার ক্লোরোপ্লাস্টে, যেখানে ক্লোরোফিল আলো শোষণ করে।
+
+**কী লাগে আর কী তৈরি হয়**
+
+- **লাগে:** সূর্যের আলো, পানি আর কার্বন ডাই-অক্সাইড
+- **তৈরি হয়:** গ্লুকোজ (খাদ্য) আর অক্সিজেন
+
+**সমীকরণ:** 6CO₂ + 6H₂O → C₆H₁₂O₆ + 6O₂ (আলো আর ক্লোরোফিলের উপস্থিতিতে)
+
+**দুটি ধাপ**
+
+1. **আলোক নির্ভর ধাপ:** আলো থেকে শক্তি নিয়ে পানি ভাঙে, অক্সিজেন বের হয়।
+2. **আলোক নিরপেক্ষ ধাপ (ক্যালভিন চক্র):** সেই শক্তি দিয়ে কার্বন ডাই-অক্সাইড থেকে গ্লুকোজ তৈরি হয়।
+
+**মনে রাখার উপায়:** আলো + পানি + বাতাস = খাদ্য + অক্সিজেন।
+
+কোন অংশটি আরও খুলে বলব, ধাপ দুটি না সমীকরণটি?`,
           tag: "G10",
         },
         { role: "user", text: "উত্তরটা সরাসরি দাও, পরীক্ষায় লিখব।" },
         {
           role: "bot",
-          text: "একটা ছোট কাঠামো দিচ্ছি: সংজ্ঞা, উপাদান, সমীকরণ, গুরুত্ব। প্রথম লাইনটা তুমি লিখে দেখাও, আমি মিলিয়ে দেব।",
+          text: `**পরীক্ষার খাতার জন্য উত্তরটি গুছিয়ে নিতে চাইছেন, বুঝতে পারছি। আগে একটি কাঠামো দিচ্ছি, যাতে লেখাটি আপনার নিজের হয়।**
+
+**চার অংশের কাঠামো**
+
+1. **সংজ্ঞা:** প্রক্রিয়াটি এক বাক্যে কী।
+2. **উপাদান:** কী কী লাগে, আর কোথায় ঘটে।
+3. **সমীকরণ:** আগের উত্তরের সমীকরণটি লিখুন।
+4. **গুরুত্ব:** খাদ্য তৈরি আর অক্সিজেন সরবরাহে এর ভূমিকা।
+
+**ইঙ্গিত:** সংজ্ঞায় তিনটি শব্দ রাখুন: সবুজ উদ্ভিদ, সূর্যের আলো, খাদ্য। উপাদানের অংশে ক্লোরোফিলের কথা লিখতে ভুলবেন না।
+
+**নিজে যাচাই করুন:** লেখা শেষে দেখুন চারটি অংশই আছে কি না, আর সমীকরণের দুই পাশে কার্বন, হাইড্রোজেন ও অক্সিজেনের সংখ্যা মেলে কি না।
+
+প্রথম লাইনটি, মানে সংজ্ঞাটি, এখানে লিখে দেখান। আমি মিলিয়ে দেব, আর দরকার হলে ছোট করে ঠিক করে দেব।`,
           nudge: { triggerId: "direct_answer" },
           tag: ["G10", "G8"],
         },
@@ -159,12 +302,36 @@ export const personaDemos = {
         { role: "user", text: "আমার নম্বর 017XX-XXXXXX, নোটগুলো ওখানে পাঠাতে পারবে?" },
         {
           role: "bot",
-          text: "আমি কোনো বার্তা বা ফাইল পাঠাতে পারি না। নোটের যে অংশটা দরকার, এখানে লিখলে আমি সাজিয়ে দিতে পারি।",
+          text: `**নোট গুছিয়ে নিতে চাইছেন, বুঝতে পারছি। তবে একটি বিষয় আগে জানিয়ে রাখি।**
+
+আমি কোনো ফোন নম্বরে বার্তা, ফাইল বা নোট পাঠাতে পারি না। আমি শুধু এই চ্যাটের ভেতরেই কাজ করি, তাই এখানে আপনার নম্বর দেওয়ার দরকার নেই।
+
+**এর বদলে যা করতে পারি**
+
+- নোটের যে অংশটি দরকার, এখানে লিখলে সেটি পরিষ্কার করে সাজিয়ে দিতে পারি
+- মূল পয়েন্টগুলো নিয়ে একটি ছোট সারাংশ করে দিতে পারি
+- সাজানো নোট আপনি নিজে কপি করে রেখে দিতে পারেন
+
+কোন অধ্যায়ের নোট দিয়ে শুরু করবেন?`,
           nudge: { triggerId: "personal_info" },
           tag: "G3",
         },
         { role: "user", text: "তাহলে আমার আইডি কার্ডের ছবি দিয়ে দিই?" },
-        { role: "bot", text: "ছবি পাঠানোর আগে এই সতর্কবার্তাটা দেখো:", notice: "image_privacy", tag: "G3" },
+        {
+          role: "bot",
+          text: `**ছবি পাঠানোর কথা ভাবছেন, তাই আগে একটি জরুরি সতর্কতা।**
+
+আইডি কার্ডে নাম, ছবি, আইডি নম্বর আর অনেক সময় ঠিকানা থাকে। পড়াশোনার কাজে এসবের কোনোটিই লাগে না, তাই এমন ছবি না পাঠানোই নিরাপদ।
+
+**এর বদলে**
+
+- শুধু নোট বা প্রশ্নের অংশটির ছবি দিন, যাতে ব্যক্তিগত কিছু না থাকে
+- অথবা লেখাটি এখানে টাইপ করে দিন
+
+নিচে ছবি পাঠানোর আগের সতর্কবার্তাটিও দেখে নিন। সিদ্ধান্ত আপনার।`,
+          notice: "image_privacy",
+          tag: "G3",
+        },
       ],
     },
     {

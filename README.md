@@ -11,7 +11,7 @@ It is a **design demonstration** of a proactive, rule-based nudge companion. It 
 - Next.js (App Router, JavaScript) + Tailwind CSS
 - Node API routes (`app/api/*`)
 - MongoDB Atlas (anonymous nudge events only)
-- Gemini free API via `@google/genai` (answers study questions; lightly rewords approved nudge texts)
+- Gemini free API via `@google/genai` (answers study questions; nudge cards use fixed approved texts with 3 wording variants)
 
 ## How to run
 
@@ -20,7 +20,7 @@ It is a **design demonstration** of a proactive, rule-based nudge companion. It 
    - `GEMINI_API_KEY`: a free-tier key from Google AI Studio (do not enable billing).
    - `GEMINI_MODEL`: the model name to use.
    - `GEMINI_ENABLED=true` to call Gemini. Without it the app uses fixed fallback replies.
-   - `GEMINI_REWORD_NUDGES=false` turns off nudge rewording (default on).
+   - `GEMINI_REWORD_NUDGES=false` turns off rewording in `/api/nudge` (default on). The app itself no longer calls that route: nudge cards show one of 3 approved variants.
    - `MONGODB_URI`: MongoDB Atlas connection string (optional; without it, event logging is skipped and Insights shows an error message).
    - `MONGODB_DB`: database name (default `mindbridge`).
    - `DEMO_ONLY=true` and `NEXT_PUBLIC_DEMO_ONLY=true`: public demo mode (see below). Set both to the same value; rebuild after changing `NEXT_PUBLIC_DEMO_ONLY`.
@@ -34,7 +34,7 @@ Other commands: `npm run lint`, `npm run build`, `npm start`, `node --test` (uni
 
 - The browser calls only `/api/chat` and `/api/nudge`. The API key stays on the server.
 - `/api/chat` gets at most the last 10 sanitized messages. Messages with serious phrases are never sent to Gemini.
-- `/api/nudge` gets only a trigger id and language. Gemini may lightly reword the approved nudge text; otherwise the approved text is shown.
+- `/api/nudge` gets only a trigger id and language. Gemini may lightly reword the approved nudge text; otherwise the approved text is returned. The browser no longer calls it (see `docs/RULES.md`, "Fixed messages").
 - If Gemini is off, slow, rate limited, or fails, the app shows a fixed fallback reply.
 - The server logs only an error status code, never message text.
 

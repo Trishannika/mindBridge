@@ -14,6 +14,17 @@ import { checkIn } from "../data/scriptedReplies.js";
 import { clearAnswers, loadAnswers, nobodyToTalkTo, saveAnswers } from "../lib/checkIn.js";
 import { inlineHelplines } from "../lib/helplines.js";
 import { getState } from "./appStore.js";
+import Markdown from "./Markdown.js";
+import { pickVariant, variantList, variantText } from "../lib/fixedReplies.js";
+
+// Intro and outro use one of 3 wording variants, never the same one as the
+// last time the dialog was opened in this tab.
+const lastShown = { intro: null, end: null };
+function nextVariant(part) {
+  lastShown[part] = pickVariant(variantList(checkIn[part], "en").length, lastShown[part]);
+  return lastShown[part];
+}
+const MD_LABELS = { code: "code", copy: "Copy", copyCode: "Copy code", copied: "Copied" };
 import { toast } from "./toast.js";
 
 function local() {
@@ -31,6 +42,7 @@ export default function CheckInDialog({ lang, onClose }) {
   const [step, setStep] = useState(-1);
   const [answers, setAnswers] = useState({});
   const [hasSaved, setHasSaved] = useState(() => loadAnswers(local()) !== null);
+  const [variant] = useState(() => ({ intro: nextVariant("intro"), end: nextVariant("end") }));
   const bodyRef = useRef(null);
 
   // Keep keyboard focus inside the dialog when the step changes.
@@ -82,7 +94,9 @@ export default function CheckInDialog({ lang, onClose }) {
       <div ref={bodyRef} lang={l}>
         {step === -1 && (
           <>
-            <p className="text-muted">{checkIn.intro[l]}</p>
+            <div className="text-fg/90 [&_.text-body]:text-item [&_ol]:my-2 [&_p]:my-2 [&_ul]:my-2">
+              <Markdown text={variantText(checkIn.intro, l, variant.intro)} labels={MD_LABELS} />
+            </div>
             <button type="button" onClick={() => setStep(0)} className={`${modalButton.primary} mt-4`}>
               {checkIn.start[l]}
             </button>
@@ -108,7 +122,9 @@ export default function CheckInDialog({ lang, onClose }) {
         )}
         {step === total && (
           <>
-            <p>{checkIn.end[l]}</p>
+            <div className="[&_.text-body]:text-item [&_ol]:my-2 [&_p]:my-2 [&_ul]:my-2">
+              <Markdown text={variantText(checkIn.end, l, variant.end)} labels={MD_LABELS} />
+            </div>
             {lines && (
               <ul className="mt-2 space-y-1">
                 {[lines.emergency, ...lines.lines].map((line) => (

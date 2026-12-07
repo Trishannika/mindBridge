@@ -3,9 +3,11 @@
 // components/Markdown.js
 // Renders bot replies as markdown (react-markdown + remark-gfm).
 // Raw HTML is never rendered: no rehype-raw, and skipHtml drops any HTML in the text.
-// Links open in a new tab with rel="noopener noreferrer".
+// Links to other sites open in a new tab with rel="noopener noreferrer"; links
+// inside the app (for example /support in a fixed reply) stay in the same tab.
 
 import ReactMarkdown from "react-markdown";
+import Link from "next/link";
 import remarkGfm from "remark-gfm";
 import { Check, Copy } from "lucide-react";
 import { useCopy } from "./useCopy.js";
@@ -44,9 +46,12 @@ function buildComponents(labels) {
   return {
     p: (props) => <p className="my-3 first:mt-0 last:mb-0" {...clean(props)} />,
     em: (props) => <em className="italic" {...clean(props)} />,
-    a: (props) => (
-      <a {...clean(props)} target="_blank" rel="noopener noreferrer" className="font-medium text-accent underline underline-offset-2" />
-    ),
+    a: (props) => {
+      const { href = "", ...rest } = clean(props);
+      const cls = "font-medium text-accent underline underline-offset-2";
+      if (/^\/(?!\/)/.test(href)) return <Link href={href} className={cls} {...rest} />;
+      return <a href={href} {...rest} target="_blank" rel="noopener noreferrer" className={cls} />;
+    },
     strong: (props) => <strong className="font-semibold" {...clean(props)} />,
     ul: (props) => <ul className="my-3 list-disc space-y-1.5 pl-5 marker:text-muted" {...clean(props)} />,
     ol: (props) => <ol className="my-3 list-decimal space-y-1.5 pl-5 marker:text-muted" {...clean(props)} />,

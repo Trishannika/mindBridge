@@ -15,13 +15,15 @@ import { actions, activeMessages, getState, useAppState } from "./appStore.js";
 import {
   blockedReply,
   fallbackReply,
-  getNudgeWording,
   getReply,
   imageErrorReply,
   scriptedReplyText,
 } from "../lib/chatProvider.js";
 import { shouldSnooze, snoozeSupport } from "../lib/sessionState.js";
-import { studyPlanPrompt } from "../data/scriptedReplies.js";
+import { scriptedReplies, studyPlanPrompt } from "../data/scriptedReplies.js";
+import { safetyReplies } from "../data/safetyReplies.js";
+import { nudgeTexts } from "../data/nudgeTexts.js";
+import { fixedReplyDelay, lastFixedVariant, lastNudgeVariant, pickVariant, variantList } from "../lib/fixedReplies.js";
 import CheckInDialog from "./CheckInDialog.js";
 import { toast } from "./toast.js";
 import { markForReveal } from "./reveal.js";
@@ -37,27 +39,38 @@ const SUGGESTION_ICONS = { plan: ListTodo, explain: BookOpen, summary: FileText,
 import { recordShown } from "../lib/rules.js";
 import { scrollPlan } from "../lib/scrollPlan.js";
 import { planTurn } from "../lib/chatTurn.js";
-import { safetyReplyText } from "../lib/safetyCategories.js";
+import { safetyReplyKey, safetyReplyText } from "../lib/safetyCategories.js";
 
 // Phase 3: at most this many recent, sanitized messages go to the provider.
 const PROVIDER_WINDOW = 10;
 
-// Only the original four nudges are reworded by /api/nudge. Guideline cards
-// (check-in, help request, ...) always show their approved text at once.
-const REWORDABLE = new Set(["direct_answer", "break", "personal_info", "support"]);
+// Nudge cards show one of the 3 approved wording variants of
+// data/nudgeTexts.js at once. The browser no longer asks /api/nudge to reword
+// them: the multi-line approved texts are longer than the route's 200-character
+// output limit, so a rewording would always fall back to the same text, and
+// it would break the "no variant twice in a row" rule. The route is unchanged.
 
 // Public demo mode (NEXT_PUBLIC_DEMO_ONLY, not a secret): the chat input is
 // disabled and visitors are sent to the persona demo (/demo). The server enforces the
 // same rule with DEMO_ONLY (Gemini is never called).
 const DEMO_ONLY = process.env.NEXT_PUBLIC_DEMO_ONLY === "true";
 
-function scrollBehavior() {
+function prefersReducedMotion() {
   try {
-    return window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+    return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   } catch {
-    return "auto";
+    return true;
   }
 }
+
+function scrollBehavior() {
+  return prefersReducedMotion() ? "auto" : "smooth";
+}
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** Number of wording variants of a fixed text entry. */
+const variantCount = (entry) => variantList(entry, "en").length;
 
 function newId() {
   return `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
@@ -141,12 +154,24 @@ async function sendMessage(
   // Messages the rules block (safety categories, also in a file, and the
   // guideline scripted replies) never leave the browser. Fixed replies and
   // cards use the message language (G10), else the UI language.
+  // A fixed reply uses one of its 3 wording variants, never the same one as
+  // the last time this reply appeared in the conversation (lib/fixedReplies.js).
   const lang = st.lang;
+  let fixed = null;
+  if (userMsg.blockGemini && (safety || scripted)) {
+    const replyKey = safety ? safetyReplyKey(safety) : scriptedReplies[scripted] ? scripted : "neutral";
+    const key = `${safety ? "safety" : "scripted"}.${replyKey}`;
+    const entry = safety ? safetyReplies[replyKey] : scriptedReplies[replyKey];
+    fixed = { key, variant: pickVariant(variantCount(entry), lastFixedVariant(withUser, key)) };
+  }
   const fixedReply = safety
-    ? safetyReplyText(safety, text, lang)
+    ? safetyReplyText(safety, text, lang, fixed.variant)
     : scripted
-      ? scriptedReplyText(scripted, msgLang)
+      ? scriptedReplyText(scripted, msgLang, fixed.variant)
       : blockedReply(lang);
+  // Fixed replies appear after a short typing pause (600 to 900 ms; none with
+  // reduced motion), like a normal reply. Nothing is sent anywhere meanwhile.
+  if (userMsg.blockGemini) await sleep(fixedReplyDelay(prefersReducedMotion()));
   const result = userMsg.blockGemini
     ? { reply: fixedReply, fallback: false, stopped: false }
     : await askProvider(providerWindow(withUser), lang, {
@@ -156,11 +181,12 @@ async function sendMessage(
         learningSupport: st.learningSupport,
       });
 
-  // The nudge waits (max 3 s) for optional wording from /api/nudge, then shows.
-  // A self-harm Support card (crisis) shows at once with 999 and the verified
-  // helplines inline; it is never reworded.
+  // The nudge card shows after the reply with one of its approved wording
+  // variants (not the one shown last time in this conversation). A self-harm
+  // Support card (crisis) lists 999 and the verified helplines inline.
   const crisis = Boolean(nudge && safety && nudge.id === "support");
-  const reword = Boolean(nudge && !crisis && REWORDABLE.has(nudge.id));
+  const nudgeVariant =
+    nudge && nudgeTexts[nudge.id] ? pickVariant(variantCount(nudgeTexts[nudge.id]), lastNudgeVariant(withUser, nudge.id)) : 0;
   const botMsg = {
     id: newId(),
     role: "bot",
@@ -170,8 +196,10 @@ async function sendMessage(
     ...(result.stopped ? { stopped: true } : {}),
     // G6 (b): the distress reply has two buttons (Study plan, Support).
     ...(scripted === "distress" ? { replyActions: ["study_plan", "support"], replyLang: msgLang } : {}),
+    // Which fixed text and variant this is (no chat text), for the variant rule.
+    ...(fixed ? { fixed } : {}),
     nudge: nudge
-      ? { id: nudge.id, choice: null, pending: reword, lang: msgLang, ...(crisis ? { crisis: true } : {}) }
+      ? { id: nudge.id, choice: null, pending: false, lang: msgLang, variant: nudgeVariant, ...(crisis ? { crisis: true } : {}) }
       : null,
   };
   if (!result.stopped) markForReveal(botMsg.id);
@@ -183,27 +211,6 @@ async function sendMessage(
   actions.setCounters(nextLowMoodCount, history);
   actions.setSession(nextSession);
   setPendingChatId(null);
-
-  if (reword) {
-    const wording = await getNudgeWording(nudge.id, msgLang);
-    actions.updateMessages(
-      chatId,
-      (list) =>
-        list.map((m) =>
-          m.id === botMsg.id && m.nudge
-            ? {
-                ...m,
-                nudge: {
-                  ...m.nudge,
-                  pending: false,
-                  ...(wording ? { wording: { lang: msgLang, text: wording } } : {}),
-                },
-              }
-            : m,
-        ),
-      { moveToTop: false },
-    );
-  }
 }
 
 /** True if the bot message is the last one and its question may be asked again. */

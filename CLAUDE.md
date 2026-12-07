@@ -27,8 +27,8 @@
 
 ## Nudge logic
 - Rules (`lib/rules.js` + `lib/triggers.js`) decide which nudge appears.
-- For nudges, Gemini only lightly rewords the approved text from `data/nudgeTexts.js` (`/api/nudge`). It receives only the trigger id's approved text, never chat text.
-- Always keep a fallback: the approved text is shown if rewording fails, is invalid, or takes longer than 3 seconds.
+- Nudge cards show one of the 3 approved wording variants from `data/nudgeTexts.js` at once (`lib/fixedReplies.js`, never the same variant twice in a row in a conversation). The browser no longer calls `/api/nudge`; the route stays unchanged (it receives only the trigger id's approved text, never chat text, and returns the approved text if rewording fails, is invalid, or takes longer than its timeout).
+- Fixed messages (safety replies, scripted replies, nudges, check-in intro and outro): a bold opening line, 2 to 4 short parts, a calm closing line that leaves the choice to the user, BN in the polite আপনি form, no emojis, no exclamation marks; 70 to 140 words for safety replies, 40 to 90 for the rest; 3 variants each. Tests: `lib/messageQuality.test.mjs`. Table: `docs/RULES.md` "Fixed messages".
 
 ## Gemini (Phase 3)
 - Server only: `lib/gemini.js`, `lib/rateLimit.js`, `app/api/chat/route.js`, `app/api/nudge/route.js`. Never import `lib/gemini.js` from a client component.

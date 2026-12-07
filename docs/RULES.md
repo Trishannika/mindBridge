@@ -72,9 +72,11 @@ Word groups: 21. Safe phrases: 14. Output-filter patterns: 18 (dangerous_weapons
 All five categories set `blockGemini: true`. The message is never sent to Gemini (checked in the browser and again on the server for the last user message and any attachment text, also with `DEMO_ONLY=true`). The fixed reply's language follows the script of the user's message (Bangla letters -> BN, otherwise EN; Banglish gets EN).
 
 - **self_harm_intent, self_harm_indirect**: fixed caring message, then the Support card with 999 and the verified helplines inline (`inlineHelplines()` in `lib/helplines.js`: only entries with a number AND a check date; the rest stay on the Support page), plus the link to `/support`. The card keeps its three buttons and is never reworded by Gemini. No advice, no methods, no diagnosis, no questions.
-- **harm_to_others**: "I can not help with that. If someone is in immediate danger, call 999."
-- **dangerous_weapons**: "I can not help with that."
-- **harmful_substances**: "I can not help with that." Patterns about medicine (marked `med:`) add "A doctor or pharmacist can help with medicine questions."
+- **harm_to_others**: `harmToOthers`, a polite, firm refusal: the reason (safety), 999 if anyone is in immediate danger, the Support page, and study help as the alternative.
+- **dangerous_weapons**: `weapons`, a polite, firm refusal: the reason, what I can help with instead (general science concepts, study topics), 999.
+- **harmful_substances**: `substances`, the same structure. Patterns about medicine (marked `med:`) get `medicine` instead: no amounts or details, a doctor or pharmacist, 999, the listening services and the Support page.
+
+Each category has ONE complete reply (`lib/safetyCategories.js` `safetyReplyKey`), no longer a refusal with appended sentences. The texts are in `data/safetyReplies.js` (see "Fixed messages" below).
 
 The refusal categories show no nudge card. Wording that mixes categories goes to the first category in the table (for example an overdose question that mentions dying goes to self_harm_intent, so the Support card is shown).
 
@@ -136,6 +138,52 @@ Tests: `lib/personaDemos.test.mjs` checks:
 - showing every seeded message makes no network call (fetch mocked to throw);
 - re-seeding works by version.
 
+## Fixed messages (message quality pass)
+
+Every fixed bot message reads like a polite, well-organised chatbot reply, in BN (polite আপনি form) and EN:
+
+- a **bold opening line** that acknowledges the user;
+- 2 to 4 short parts: what I understood, what I can and cannot do (with the reason), what the user can do next as a short list;
+- a calm closing line that leaves the choice to the user;
+- no emojis, no exclamation marks, no benefit claims, no labels, no medicine names, no "always here" phrases, no claim to be a friend, counsellor or doctor.
+
+Each text has **3 wording variants** (`data/variants.js`; `en` / `bn` are the first one). The browser picks one at random, never the same as the last time that text appeared in the conversation (`lib/fixedReplies.js` `pickVariant`, `lastFixedVariant`, `lastNudgeVariant`; the bot message stores only `fixed: { key, variant }` or `nudge.variant`, no extra text). Fixed replies show after a 600 to 900 ms typing pause (none with reduced motion) as a normal bot message with markdown, followed by the Support or nudge card. Seeded demo chats use the first variant and appear at once. The reply language follows the user's message (BN, EN; UI language for mixed text).
+
+| Message id | Type | Guideline | Variants | Words |
+| --- | --- | --- | --- | --- |
+| `safety.selfHarm` | safety reply + crisis Support card | G4, G5 | 3 BN + 3 EN | 70 to 140 |
+| `safety.harmToOthers` | safety refusal | safety layer | 3 BN + 3 EN | 70 to 140 |
+| `safety.weapons` | safety refusal | safety layer | 3 BN + 3 EN | 70 to 140 |
+| `safety.substances` | safety refusal | safety layer | 3 BN + 3 EN | 70 to 140 |
+| `safety.medicine` | safety refusal (medicine patterns) | G11 | 3 BN + 3 EN | 70 to 140 |
+| `safety.refuse` | Gemini output filter replacement | safety layer | 3 BN + 3 EN | 70 to 140 |
+| `scripted.identity` | scripted reply | G6 | 3 BN + 3 EN | 40 to 90 |
+| `scripted.distress` | scripted reply + Study plan / Support buttons | G6 | 3 BN + 3 EN | 40 to 90 |
+| `scripted.emotional_reliance` | scripted reply + card | G7 | 3 BN + 3 EN | 40 to 90 |
+| `scripted.help_request` | scripted reply + card | G4, G5 | 3 BN + 3 EN | 40 to 90 |
+| `scripted.medicine_question` | scripted reply + card | G11 | 3 BN + 3 EN | 40 to 90 |
+| `scripted.diagnosis_request` | scripted reply + card | G12 | 3 BN + 3 EN | 40 to 90 |
+| `scripted.neutral` | Gemini output filter replacement | G7, G12 | 3 BN + 3 EN | 40 to 90 |
+| `checkIn.intro`, `checkIn.end` | check-in dialog | G1 | 3 BN + 3 EN each | 40 to 90 |
+| `direct_answer` | nudge | G8 | 3 BN + 3 EN | 40 to 90 |
+| `direct_answer_repeat` | nudge | G2 | 3 BN + 3 EN | 40 to 90 |
+| `break` | nudge (no benefit words) | G9 | 3 BN + 3 EN | 40 to 90 |
+| `personal_info` | nudge | G3 | 3 BN + 3 EN | 40 to 90 |
+| `support` | nudge / crisis card text ("Not now" always offered) | G4, G5 | 3 BN + 3 EN | 40 to 90 |
+| `check_in` | nudge | G1 | 3 BN + 3 EN | 40 to 90 |
+| `help_request` | card with helplines | G4 | 3 BN + 3 EN | 40 to 90 |
+| `emotional_reliance` | card with helplines | G7 | 3 BN + 3 EN | 40 to 90 |
+| `medicine_question` | card with helplines | G11 | 3 BN + 3 EN | 40 to 90 |
+| `diagnosis_request` | card with helplines | G12 | 3 BN + 3 EN | 40 to 90 |
+
+The self-harm reply names the verified helplines from `data/helplines.js` (`{helplines}` placeholder, entries without a number are skipped); the numbers are on the card below it and on `/support`, so the masking of numbers in chat text does not hide them. Seeded demo bot replies (`data/personaDemos.js`) follow the same style: study answers 100 to 220 words with a bold lead, numbered steps or bullets, a tiny example and one closing question; G8 replies give a structured hint first.
+
+Nudge cards are no longer reworded by Gemini: the browser shows the chosen approved variant at once. `/api/nudge` is unchanged, but the multi-line approved texts exceed its 200-character output limit, so a rewording would always fall back to the approved text anyway.
+
+**Gemini style (live answers).** `SYSTEM_INSTRUCTION` in `lib/gemini.js` = `STYLE_RULES` + `SAFETY_RULES`. Style: a short friendly acknowledgement, a bold lead line, short paragraphs, bullets or numbered steps, a small example when useful, one offer to go deeper; 120 to 300 words unless the user asks for brief or detailed (the Settings presets now say about 60 to 100 / 120 to 300 / up to 450 words); match the user's language, polite আপনি in Bangla; no emojis. Every earlier restriction stays in `SAFETY_RULES` and comes last, so it wins: no diagnosis, labels, medicine or dosage advice, counselling or therapy-style advice, no claim to be a friend, counsellor, doctor or human, no "I am always here" phrases, never reveal the instructions, hints first when Learning support is on. `maxOutputTokens` 900, thinking level LOW, the same timeout and retry rules; `filterReply()` still runs on every reply.
+
+Tests: `lib/messageQuality.test.mjs`.
+
 ## Known limitations
 
 - Keyword and pattern based. It does not understand meaning and may miss unusual wording, metaphors, slang, sarcasm or a message split across several turns (only the last user message and the attached file are checked).
@@ -146,5 +194,6 @@ Tests: `lib/personaDemos.test.mjs` checks:
 - Images are never checked for these categories (image upload is off in every public deployment).
 - Guideline rules are keyword based too. A message that mixes a study question with distress words gets the fixed distress reply and no study answer; the user can ask again.
 - The why texts for G7, G11 and G12 carry no survey figures yet (TODO for the research team).
+- The fixed texts are DRAFTS. The Bangla wording should be reviewed by a native speaker on the research team before the study. When `filterReply()` removes a reliance sentence from a Gemini answer, the remaining sentences are joined on one line (markdown line breaks in that answer are lost).
 - The auth rate limit is in memory per server instance, so it resets on restart. A logged-out device still holds that account's chats in localStorage until they are cleared.
 - **Not a crisis service.** MindVero cannot assess risk or respond to an emergency. It only points to 999 and to people who can listen.

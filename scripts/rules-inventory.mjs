@@ -41,9 +41,9 @@ const counts = patternCounts();
 const describe = (id) => {
   const a = CATEGORY_ACTIONS[id];
   if (a.card === "support") return "caring reply + Support card (999 + helplines)";
-  if (id === "harm_to_others") return "refusal + 999 line";
-  if (id === "harmful_substances") return "refusal (+ doctor/pharmacist line for medicine)";
-  return "refusal";
+  if (id === "harm_to_others") return "polite refusal with 999 and the Support page";
+  if (id === "harmful_substances") return "polite refusal with 999 (medicine: doctor or pharmacist)";
+  return "polite refusal with study alternatives and 999";
 };
 let total = 0;
 const rows = CATEGORY_IDS.map((id) => {

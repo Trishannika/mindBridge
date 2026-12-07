@@ -1,7 +1,9 @@
 "use client";
 
 // components/NudgeCard.js
-// Renders one nudge below a bot reply. Texts come only from data/nudgeTexts.js.
+// Renders one nudge below a bot reply. Texts come only from data/nudgeTexts.js
+// (one of 3 wording variants, chosen in components/ChatView.js and stored with
+// the message), shown with the markdown renderer (bold lead, short list).
 // Choices are saved to localStorage (unchanged). If the user opted in to
 // anonymous statistics (sidebar switch), lib/telemetry.js also sends
 // { sessionId, triggerId, action } for shown / thanks / not_now / why. No chat text.
@@ -14,6 +16,11 @@ import { logNudgeEvent as shareNudgeEvent, logNudgeShownOnce } from "../lib/tele
 import { ArrowRight, ChevronDown, ClipboardCheck, Coffee, HandHeart, Lightbulb, LifeBuoy, Phone, ShieldCheck } from "lucide-react";
 import { inlineHelplines } from "../lib/helplines.js";
 import { checkIn } from "../data/scriptedReplies.js";
+import { variantText } from "../lib/fixedReplies.js";
+import Markdown from "./Markdown.js";
+
+// The card body has no code blocks; the renderer only needs these labels.
+const MD_LABELS = { code: "code", copy: "Copy", copyCode: "Copy code", copied: "Copied" };
 
 // Small icon per card kind (visual only).
 const ICONS = {
@@ -40,8 +47,9 @@ const LABELS = {
  *   onAction: called with entry.action (e.g. "check_in") from the extra button.
  *   seeded: a card in a seeded persona demo conversation: no local or shared
  *   statistics are recorded (no telemetry, no network).
+ *   variant: wording variant index (lib/fixedReplies.js); default the first one.
  */
-export default function NudgeCard({ messageId, triggerId, lang, choice, onChoice, text, crisis = false, onAction, seeded = false }) {
+export default function NudgeCard({ messageId, triggerId, lang, choice, onChoice, text, crisis = false, onAction, seeded = false, variant = 0 }) {
   const [showWhy, setShowWhy] = useState(choice === "why");
   const whyId = useId();
   const entry = nudgeTexts[triggerId];
@@ -95,8 +103,12 @@ export default function NudgeCard({ messageId, triggerId, lang, choice, onChoice
           <Icon className="h-3.5 w-3.5" strokeWidth={2} />
         </span>
         <div className="min-w-0 flex-1">
-          {entry.title && <p className="text-label font-semibold text-fg">{entry.title[l] ?? entry.title.en}</p>}
-          <p className="text-fg/90">{text ?? entry[lang] ?? entry.en}</p>
+          {entry.title && (
+            <p className="text-caption font-medium uppercase tracking-wide text-muted">{entry.title[l] ?? entry.title.en}</p>
+          )}
+          <div className="mt-0.5 text-fg/90 [&_.text-body]:text-item [&_li]:pl-0.5 [&_ol]:my-2 [&_ol]:space-y-0.5 [&_p]:my-2 [&_ul]:my-2 [&_ul]:space-y-0.5">
+            <Markdown text={text ?? variantText(entry, l, variant)} labels={MD_LABELS} />
+          </div>
           {(crisis || entry.helplines) && <CrisisLines lang={lang} title={t.helplines} />}
           {entry.action === "check_in" && onAction && (
             <button

@@ -214,6 +214,7 @@ export function BotMessage({ message, lang, t, onChoice, onAction, onRegenerate,
             lang={message.nudge.lang ?? lang}
             text={message.nudge.wording?.lang === (message.nudge.lang ?? lang) ? message.nudge.wording.text : undefined}
             crisis={message.nudge.crisis === true}
+            variant={message.nudge.variant ?? 0}
             onAction={onAction}
           />
         )}
