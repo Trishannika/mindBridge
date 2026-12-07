@@ -19,6 +19,8 @@ import { useCopy } from "./useCopy.js";
 import { toast } from "./toast.js";
 import { formatBytes } from "./imageTools.js";
 import { sanitize } from "../lib/sanitizer.js";
+import Link from "next/link";
+import { replyActions } from "../data/scriptedReplies.js";
 
 function formatTime(at, lang) {
   if (!Number.isFinite(at)) return "";
@@ -155,7 +157,7 @@ export function UserMessage({ message, t, lang, onEdit }) {
   );
 }
 
-export function BotMessage({ message, lang, t, onChoice, onRegenerate, feedback, onFeedback }) {
+export function BotMessage({ message, lang, t, onChoice, onAction, onRegenerate, feedback, onFeedback }) {
   const { copied, copy } = useCopy();
   const text = sanitize(message.text);
   const reveal = useReveal(message.id, text);
@@ -184,14 +186,24 @@ export function BotMessage({ message, lang, t, onChoice, onRegenerate, feedback,
           <Markdown text={text} labels={labels} />
         )}
         {message.fallback && <p className="mt-1 text-caption text-muted">{t.fallbackNote}</p>}
+        {/* G6 (b): buttons under the fixed distress reply. */}
+        {Array.isArray(message.replyActions) && !reveal.revealing && (
+          <ReplyButtons
+            actions={message.replyActions}
+            lang={message.replyLang ?? lang}
+            onAction={onAction}
+          />
+        )}
         {message.nudge && !message.nudge.pending && !reveal.revealing && (
           <NudgeCard
             messageId={message.id}
             triggerId={message.nudge.id}
-            lang={lang}
             choice={message.nudge.choice}
             onChoice={onChoice}
-            text={message.nudge.wording?.lang === lang ? message.nudge.wording.text : undefined}
+            lang={message.nudge.lang ?? lang}
+            text={message.nudge.wording?.lang === (message.nudge.lang ?? lang) ? message.nudge.wording.text : undefined}
+            crisis={message.nudge.crisis === true}
+            onAction={onAction}
           />
         )}
         {/* Actions for the reply (copy, regenerate). The nudge card above is separate. */}
@@ -257,5 +269,26 @@ export function TypingIndicator({ t }) {
         ))}
       </div>
     </li>
+  );
+}
+
+/** "Study plan" and "Support" under the distress reply (G6 b). */
+function ReplyButtons({ actions, lang, onAction }) {
+  const pill =
+    "inline-flex h-7 items-center rounded-full border border-line bg-surface px-3 text-caption font-medium text-fg transition-colors hover:border-accent/60 hover:text-accent";
+  const l = lang === "bn" ? "bn" : "en";
+  return (
+    <div className="mt-2 flex flex-wrap gap-1.5">
+      {actions.includes("study_plan") && onAction && (
+        <button type="button" className={pill} onClick={() => onAction("study_plan", l)}>
+          {replyActions.study_plan[l]}
+        </button>
+      )}
+      {actions.includes("support") && (
+        <Link href="/support" className={pill}>
+          {replyActions.support[l]}
+        </Link>
+      )}
+    </div>
   );
 }

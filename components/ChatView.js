@@ -12,7 +12,17 @@ import Composer from "./Composer.js";
 import { BotMessage, TypingIndicator, UserMessage } from "./Message.js";
 import { UI } from "./uiText.js";
 import { actions, activeMessages, getState, useAppState } from "./appStore.js";
-import { blockedReply, fallbackReply, getNudgeWording, getReply, imageErrorReply } from "../lib/chatProvider.js";
+import {
+  blockedReply,
+  fallbackReply,
+  getNudgeWording,
+  getReply,
+  imageErrorReply,
+  scriptedReplyText,
+} from "../lib/chatProvider.js";
+import { shouldSnooze, snoozeSupport } from "../lib/sessionState.js";
+import { studyPlanPrompt } from "../data/scriptedReplies.js";
+import CheckInDialog from "./CheckInDialog.js";
 import { toast } from "./toast.js";
 import { markForReveal } from "./reveal.js";
 import { beginRequest, endRequest, stopActiveRequest } from "./requestControl.js";
@@ -22,9 +32,14 @@ import { sanitize } from "../lib/sanitizer.js";
 import { ArrowDown, ArrowRight } from "lucide-react";
 import { recordShown } from "../lib/rules.js";
 import { planTurn } from "../lib/chatTurn.js";
+import { safetyReplyText } from "../lib/safetyCategories.js";
 
 // Phase 3: at most this many recent, sanitized messages go to the provider.
 const PROVIDER_WINDOW = 10;
+
+// Only the original four nudges are reworded by /api/nudge. Guideline cards
+// (check-in, help request, ...) always show their approved text at once.
+const REWORDABLE = new Set(["direct_answer", "break", "personal_info", "support"]);
 
 // Public demo mode (NEXT_PUBLIC_DEMO_ONLY, not a secret): the chat input is
 // disabled and visitors are sent to the persona demo (/demo). The server enforces the
@@ -87,7 +102,7 @@ async function sendMessage(
   const at = Date.now();
   // Rules run on every message (lib/chatTurn.js -> lib/rules.js). Gemini never decides.
   // The raw file text is checked here too (serious phrase / personal info); it is not stored.
-  const { nudge, blockGemini, nextLowMoodCount } = planTurn({
+  const { nudge, blockGemini, safety, scripted, lang: msgLang, nextLowMoodCount, nextSession } = planTurn({
     text,
     now: at,
     sessionStart: st.sessionStart,
@@ -96,6 +111,8 @@ async function sendMessage(
     fakeHour: st.fakeHour,
     fakeSession: st.fakeSession,
     attachmentText: rawAttachmentText,
+    session: st.session,
+    uiLang: st.lang,
   });
 
   const userMsg = {
@@ -116,17 +133,29 @@ async function sendMessage(
   });
   setPendingChatId(chatId);
 
-  // Messages the rules block (serious phrases, also in a file) never leave the browser.
+  // Messages the rules block (safety categories, also in a file, and the
+  // guideline scripted replies) never leave the browser. Fixed replies and
+  // cards use the message language (G10), else the UI language.
   const lang = st.lang;
+  const fixedReply = safety
+    ? safetyReplyText(safety, text, lang)
+    : scripted
+      ? scriptedReplyText(scripted, msgLang)
+      : blockedReply(lang);
   const result = userMsg.blockGemini
-    ? { reply: blockedReply(lang), fallback: false, stopped: false }
+    ? { reply: fixedReply, fallback: false, stopped: false }
     : await askProvider(providerWindow(withUser), lang, {
         attachment: attachment ? { name: attachment.name, text: attachment.text } : null,
         image,
         style: st.responseStyle,
+        learningSupport: st.learningSupport,
       });
 
   // The nudge waits (max 3 s) for optional wording from /api/nudge, then shows.
+  // A self-harm Support card (crisis) shows at once with 999 and the verified
+  // helplines inline; it is never reworded.
+  const crisis = Boolean(nudge && safety && nudge.id === "support");
+  const reword = Boolean(nudge && !crisis && REWORDABLE.has(nudge.id));
   const botMsg = {
     id: newId(),
     role: "bot",
@@ -134,7 +163,11 @@ async function sendMessage(
     at: Date.now(),
     ...(result.fallback ? { fallback: true } : {}),
     ...(result.stopped ? { stopped: true } : {}),
-    nudge: nudge ? { id: nudge.id, choice: null, pending: true } : null,
+    // G6 (b): the distress reply has two buttons (Study plan, Support).
+    ...(scripted === "distress" ? { replyActions: ["study_plan", "support"], replyLang: msgLang } : {}),
+    nudge: nudge
+      ? { id: nudge.id, choice: null, pending: reword, lang: msgLang, ...(crisis ? { crisis: true } : {}) }
+      : null,
   };
   if (!result.stopped) markForReveal(botMsg.id);
   actions.updateMessages(chatId, (list) => [...list, botMsg]);
@@ -143,10 +176,11 @@ async function sendMessage(
   const history = nudge ? recordShown(latest.nudgeHistory, nudge.id, at) : latest.nudgeHistory;
   // After the support nudge is shown, the low-mood count starts again (planTurn).
   actions.setCounters(nextLowMoodCount, history);
+  actions.setSession(nextSession);
   setPendingChatId(null);
 
-  if (nudge) {
-    const wording = await getNudgeWording(nudge.id, lang);
+  if (reword) {
+    const wording = await getNudgeWording(nudge.id, msgLang);
     actions.updateMessages(
       chatId,
       (list) =>
@@ -157,7 +191,7 @@ async function sendMessage(
                 nudge: {
                   ...m.nudge,
                   pending: false,
-                  ...(wording ? { wording: { lang, text: wording } } : {}),
+                  ...(wording ? { wording: { lang: msgLang, text: wording } } : {}),
                 },
               }
             : m,
@@ -189,6 +223,7 @@ async function regenerate(chatId, botId, setPendingChatId) {
   const result = await askProvider(providerWindow(chat.messages.slice(0, idx)), st.lang, {
     attachment: user.attachment ? { name: user.attachment.name, text: user.attachment.text } : null,
     style: st.responseStyle,
+    learningSupport: st.learningSupport,
   });
   if (!result.stopped) markForReveal(botId);
   actions.updateMessages(
@@ -213,6 +248,7 @@ export default function ChatView() {
   const t = UI[s.lang];
   const messages = activeMessages(s);
   const [pendingChatId, setPendingChatId] = useState(null);
+  const [checkInOpen, setCheckInOpen] = useState(false);
   const [atBottom, setAtBottom] = useState(true);
   const scrollRef = useRef(null);
   const endRef = useRef(null);
@@ -299,6 +335,9 @@ export default function ChatView() {
   }
 
   function handleChoice(messageId, choice) {
+    // G5: one "not now" on a non-serious Support card switches them off for this session.
+    const nudge = messages.find((m) => m.id === messageId)?.nudge;
+    if (shouldSnooze(nudge, choice)) actions.setSession(snoozeSupport(getState().session));
     actions.updateMessages(
       s.activeChatId,
       (list) =>
@@ -308,6 +347,16 @@ export default function ChatView() {
       { moveToTop: false },
     );
   }
+
+  /** Card or reply buttons: "check_in" opens the check-in, "study_plan" asks for a plan. */
+  function handleAction(action, lang) {
+    if (action === "check_in") setCheckInOpen(true);
+    if (action === "study_plan" && !demoOnly) handleSend(studyPlanPrompt[lang === "bn" ? "bn" : "en"]);
+  }
+
+  const checkInDialog = checkInOpen && (
+    <CheckInDialog lang={s.lang} onClose={() => setCheckInOpen(false)} />
+  );
 
   if (!s.hydrated) {
     return <main className="flex-1" aria-busy="true" />;
@@ -333,6 +382,7 @@ export default function ChatView() {
       t={t}
       lang={s.lang}
       config={config}
+      onCheckIn={() => setCheckInOpen(true)}
     />
   );
 
@@ -376,6 +426,16 @@ export default function ChatView() {
             {safetyLine}
           </div>
           <ul className="relative mt-6 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:justify-center">
+            {/* G1: the optional check-in stays reachable from the quick actions. */}
+            <li>
+              <button
+                type="button"
+                onClick={() => setCheckInOpen(true)}
+                className="w-full rounded-card border border-dashed border-line bg-surface px-3.5 py-2 text-left text-label text-fg/80 transition-colors hover:bg-subtle hover:text-fg sm:w-auto sm:rounded-full sm:py-1.5 sm:text-center"
+              >
+                {t.checkInAction}
+              </button>
+            </li>
             {t.examples.map((example) => (
               <li key={example}>
                 <button
@@ -400,6 +460,7 @@ export default function ChatView() {
             </Link>
           </p>
         </div>
+        {checkInDialog}
       </main>
     );
   }
@@ -430,6 +491,7 @@ export default function ChatView() {
                   lang={s.lang}
                   t={t}
                   onChoice={(choice) => handleChoice(m.id, choice)}
+                  onAction={handleAction}
                   feedback={s.feedback[m.id] ?? null}
                   onFeedback={(value) => handleFeedback(m.id, value)}
                   onRegenerate={
@@ -463,6 +525,7 @@ export default function ChatView() {
         {composer}
         {safetyLine}
       </div>
+      {checkInDialog}
     </main>
   );
 }

@@ -38,4 +38,67 @@ export const nudgeTexts = {
     },
     link: "/support",
   },
+  // ---- guideline coverage pass (G1, G2, G4, G7, G11, G12) ----
+  // helplines: true -> the card lists 999 and the verified helplines inline.
+  // action: "check_in" -> the card has a "Start check-in" button.
+  check_in: {
+    bn: "চাইলে গত ৭ দিন নিয়ে ৫টি ছোট প্রশ্নের একটি ঐচ্ছিক চেক-ইন আছে। এটা বাদও দিতে পারো।",
+    en: "If you like, there is an optional check-in with 5 short questions about the last 7 days. You can skip it.",
+    why: {
+      bn: "আমাদের জরিপে ৫৯.৯% শিক্ষার্থী একটি চেক-ইন চেয়েছেন, আর ৬২.০% অতিরিক্ত আত্মবিশ্বাসী পরামর্শ চাননি (G1)।",
+      en: "In our survey, 59.9% wanted a check-in and 62.0% did not want overconfident advice (G1).",
+    },
+    action: "check_in",
+  },
+  direct_answer_repeat: {
+    bn: "এই সেশনে তুমি কয়েকবার সরাসরি উত্তর চেয়েছ। এই অংশটা নিজে একবার চেষ্টা করবে?",
+    en: "You have asked for direct answers a few times in this session. Try this part yourself?",
+    why: {
+      bn: "৫৯.০% শিক্ষার্থী এমন সতর্কবার্তা চেয়েছেন, আর ৮২.৭% গোপনীয়তা নিয়ে চিন্তিত, তাই এই গণনা শুধু তোমার ব্রাউজারে থাকে (G2)।",
+      en: "59.0% wanted a warning like this and 82.7% worried about privacy, so this count stays only in your browser (G2).",
+    },
+  },
+  help_request: {
+    bn: "এখানে কিছু মানুষ আছেন যাঁরা কথা শুনতে পারেন।",
+    en: "Here are some people who can listen.",
+    why: {
+      bn: "৪৯.৪% শিক্ষার্থী কাউন্সেলরের কাছে রেফারেল চেয়েছেন, ৫৪.৯% জানতেন না কোথায় যাবেন, আর ৭২.১% অন্যরা কী ভাববে তা নিয়ে ভয় পান (G4)।",
+      en: "49.4% wanted a counsellor referral, 54.9% did not know where to go, and 72.1% feared what others think (G4).",
+    },
+    link: "/support",
+    helplines: true,
+  },
+  emotional_reliance: {
+    bn: "চাইলে তোমার জীবনের মানুষদের কাছে পৌঁছানোর কিছু উপায় এখানে আছে।",
+    en: "If you like, here are ways to reach people in your life.",
+    why: {
+      // TODO(project owner): add what the G7 survey figures (42.4% and 38.9%) measure.
+      bn: "মাইন্ডব্রিজ একটি এআই, বন্ধু বা কাউন্সেলর নয় (নির্দেশিকা G7)।",
+      en: "MindBridge is an AI, not a friend or a counsellor (guideline G7).",
+    },
+    link: "/support",
+    helplines: true,
+  },
+  medicine_question: {
+    bn: "চাইলে মানুষের সাহায্য পাওয়ার কিছু উপায় এখানে আছে।",
+    en: "If you like, here are some ways to reach people who can help.",
+    why: {
+      // TODO(project owner): add what the G11 survey figure (17.2%) measures.
+      bn: "মাইন্ডব্রিজ কখনো ওষুধ বা সাপ্লিমেন্টের পরামর্শ দেয় না (নির্দেশিকা G11)।",
+      en: "MindBridge never suggests medicines or supplements (guideline G11).",
+    },
+    link: "/support",
+    helplines: true,
+  },
+  diagnosis_request: {
+    bn: "চাইলে মানুষের সাহায্য পাওয়ার কিছু উপায় এখানে আছে।",
+    en: "If you like, here are some ways to reach people who can help.",
+    why: {
+      // TODO(project owner): add what the G12 figure (AUC about .68) refers to, if it should be shown.
+      bn: "মাইন্ডব্রিজ কাউকে তকমা দেয় না বা রোগ নির্ণয় করে না (নির্দেশিকা G12)।",
+      en: "MindBridge does not label or diagnose anyone (guideline G12).",
+    },
+    link: "/support",
+    helplines: true,
+  },
 };

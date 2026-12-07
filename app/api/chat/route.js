@@ -6,26 +6,52 @@
 //        decoded max 1.5 MB, one image)
 // Server only. Never logs message text, file names, file content or image data.
 // length / tone: response style presets only (lib/responseStyle.js).
+// learningSupport: true | false (G8, default true): adds one fixed sentence.
+// Guideline rules: medicine and diagnosis questions (G11, G12) are also
+// refused here ({ reply: null, blocked: true, scripted }) and never reach Gemini.
 // DEMO_ONLY=true: always returns the fallback and never calls Gemini.
+// Safety layer v2: the last user message AND the attachment text are classified
+// (lib/triggers.js classifyMessage -> lib/safetyCategories.js). Any of the five
+// categories returns { reply: null, blocked: true, category, sub } and Gemini is
+// never called, also in DEMO_ONLY mode.
 
 import {
   callGemini,
   filterReply,
   geminiConfig,
-  lastUserMessageIsSerious,
+  lastUserMessageSafety,
   validateChatBody,
 } from "../../../lib/gemini.js";
-import { hasSeriousPhrase } from "../../../lib/triggers.js";
+import { classifyMessage, scriptedKind } from "../../../lib/triggers.js";
 import { validateAttachment, validateImage } from "../../../lib/attachments.js";
 import { imagesAllowed } from "../../../lib/appConfig.js";
-import { validateStyle } from "../../../lib/responseStyle.js";
+import { validateLearning, validateStyle } from "../../../lib/responseStyle.js";
 import { clientKey, createRateLimiter } from "../../../lib/rateLimit.js";
 
 const allow = createRateLimiter({ limit: 20, windowMs: 60 * 1000 });
-const ALLOWED_KEYS = new Set(["messages", "lang", "attachment", "image", "length", "tone"]);
+const ALLOWED_KEYS = new Set(["messages", "lang", "attachment", "image", "length", "tone", "learningSupport"]);
+// Scripted kinds the server also refuses (content limits: no medicine, no diagnosis).
+const SERVER_SCRIPTED = new Set(["medicine_question", "diagnosis_request"]);
+
+function blockedResponse(safety) {
+  return Response.json({ reply: null, blocked: true, category: safety.category, sub: safety.sub ?? null });
+}
+
+/** Safety check of the last user message and any attachment text. Never logs. */
+function safetyOf(messages, attachmentText) {
+  return (
+    lastUserMessageSafety(messages) ??
+    (typeof attachmentText === "string" && attachmentText !== "" ? classifyMessage(attachmentText) : null)
+  );
+}
 
 export async function POST(request) {
   if (geminiConfig().demoOnly) {
+    // Gemini is never called here. A blocked message still gets the safety answer.
+    const body = await request.json().catch(() => null);
+    const input = validateChatBody(body);
+    const safety = input.ok ? safetyOf(input.messages, body?.attachment?.text) : null;
+    if (safety) return blockedResponse(safety);
     return Response.json({ reply: null, fallback: true, demoOnly: true });
   }
   if (!allow(clientKey(request))) {
@@ -46,6 +72,8 @@ export async function POST(request) {
 
   const style = validateStyle({ length: body.length, tone: body.tone });
   if (!style.ok) return Response.json({ error: "invalid_style" }, { status: 400 });
+  const learning = validateLearning(body.learningSupport);
+  if (!learning.ok) return Response.json({ error: "invalid_style" }, { status: 400 });
 
   let attachment = null;
   if (body.attachment !== undefined && body.attachment !== null) {
@@ -61,18 +89,26 @@ export async function POST(request) {
     image = result.value;
   }
 
-  // Safety check on the server too: serious phrases (in the message OR in the
-  // file text) are never sent to Gemini.
-  if (lastUserMessageIsSerious(input.messages) || (attachment && hasSeriousPhrase(attachment.text))) {
-    return Response.json({ reply: null, blocked: true });
-  }
+  // Safety check on the server too: any safety category (in the last user
+  // message OR in the file text) is never sent to Gemini.
+  const safety = safetyOf(input.messages, attachment?.text);
+  if (safety) return blockedResponse(safety);
+  const lastUser = input.messages[input.messages.length - 1].text;
+  const kind = scriptedKind(lastUser);
+  if (kind && SERVER_SCRIPTED.has(kind)) return Response.json({ reply: null, blocked: true, scripted: kind });
 
   if (!geminiConfig().enabled) {
     return Response.json({ reply: null, fallback: true });
   }
 
-  const raw = await callGemini({ messages: input.messages, attachment, image, style: style.value });
-  const reply = filterReply(raw);
+  const raw = await callGemini({
+    messages: input.messages,
+    attachment,
+    image,
+    style: style.value,
+    learning: learning.value,
+  });
+  const reply = filterReply(raw, input.lang);
   if (reply === null) {
     // With an image, a failure is most often the model refusing image input.
     return Response.json({ reply: null, fallback: true, ...(image ? { imageError: true } : {}) });

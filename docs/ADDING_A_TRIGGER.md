@@ -14,3 +14,5 @@ No UI code changes are needed. `components/NudgeCard.js` reads texts by trigger 
 - add a BN/EN label in `TEXT.*.triggers` in `app/insights/page.js`,
 - add a `CHOICE_MIX` entry in `scripts/seed-demo-events.mjs`,
 - update the expected id list in `lib/eventValidation.test.mjs`.
+
+**Safety categories (not nudge triggers):** self-harm, harm to others, weapons and harmful substances are patterns in `lib/safetyCategories.js`, not entries in the `triggers` array. To add wording, add a pattern to the right category and language list, add a positive (and, if needed, a negative control) to `lib/safetyCategories.test.mjs`, then run `node --test` and `node scripts/rules-inventory.mjs` and update the table in `docs/RULES.md`. Never add methods or instructions; patterns only detect wording.

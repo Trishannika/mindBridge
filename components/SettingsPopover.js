@@ -5,7 +5,7 @@
 // language (BN / EN), theme (light / dark / system) and the opt-in
 // statistics switch (with "Delete my shared statistics"), text size
 // (Small / Medium / Large, for projectors), response style presets (length,
-// tone), "Export chat (Markdown)" and "Clear all chats".
+// tone), "Learning support" (G8), "Export chat (Markdown)" and "Clear all chats".
 // Escape or a click outside closes it; focus returns to the button.
 
 import { useEffect, useId, useRef, useState } from "react";
@@ -148,6 +148,20 @@ export default function SettingsPopover({ itemClass }) {
               ]}
             />
           </div>
+
+          {/* G8: hints first, then the full answer on request. Default on. */}
+          <label className="mt-3 flex cursor-pointer items-start gap-2.5">
+            <input
+              type="checkbox"
+              checked={s.learningSupport}
+              onChange={(e) => actions.setLearningSupport(e.target.checked)}
+              className="mt-0.5 h-4 w-4 accent-[#4f46e5]"
+            />
+            <span>
+              <span className="block text-item font-medium">{t.learningSupport}</span>
+              <span className="block text-caption text-muted">{t.learningSupportHint}</span>
+            </span>
+          </label>
 
           <div className="mt-3 border-t border-line pt-3">
             <StatsSwitch idPrefix="settings" showDelete />

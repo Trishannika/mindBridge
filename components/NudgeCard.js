@@ -11,19 +11,25 @@ import Link from "next/link";
 import { nudgeTexts } from "../data/nudgeTexts.js";
 import { logNudgeEvent } from "../lib/localStore.js";
 import { logNudgeEvent as shareNudgeEvent, logNudgeShownOnce } from "../lib/telemetry.js";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Phone } from "lucide-react";
+import { inlineHelplines } from "../lib/helplines.js";
+import { checkIn } from "../data/scriptedReplies.js";
 
 const LABELS = {
-  en: { thanks: "Thanks", notNow: "Not now", why: "Why did I see this?", open: "Open support page" },
-  bn: { thanks: "ধন্যবাদ", notNow: "এখন না", why: "এটা কেন দেখলাম?", open: "সাহায্যের পাতা খোলো" },
+  en: { thanks: "Thanks", notNow: "Not now", why: "Why did I see this?", open: "Open support page", helplines: "People you can call" },
+  bn: { thanks: "ধন্যবাদ", notNow: "এখন না", why: "এটা কেন দেখলাম?", open: "সাহায্যের পাতা খোলো", helplines: "যাদের ফোন করতে পারো" },
 };
 
 /**
  * @param {{ messageId?: string, triggerId: string, lang: "en" | "bn", choice?: string, onChoice: (choice: string) => void, text?: string }} props
  *   text: optional reworded wording (from /api/nudge) for the current language.
  *   Without it, the approved text from data/nudgeTexts.js is shown.
+ *   crisis: self-harm safety category. 999 and the verified helplines
+ *   (lib/helplines.js inlineHelplines) are listed inside the card. Cards whose
+ *   entry has `helplines: true` (help_request, ...) list them too.
+ *   onAction: called with entry.action (e.g. "check_in") from the extra button.
  */
-export default function NudgeCard({ messageId, triggerId, lang, choice, onChoice, text }) {
+export default function NudgeCard({ messageId, triggerId, lang, choice, onChoice, text, crisis = false, onAction }) {
   const [showWhy, setShowWhy] = useState(choice === "why");
   const whyId = useId();
   const entry = nudgeTexts[triggerId];
@@ -58,6 +64,17 @@ export default function NudgeCard({ messageId, triggerId, lang, choice, onChoice
       <div>
         <div className="min-w-0">
           <p className="text-fg">{text ?? entry[lang] ?? entry.en}</p>
+          {(crisis || entry.helplines) && <CrisisLines lang={lang} title={t.helplines} />}
+          {entry.action === "check_in" && onAction && (
+            <button
+              type="button"
+              onClick={() => onAction("check_in", lang)}
+              className="mt-1 inline-flex items-center gap-1 rounded-control font-medium text-accent underline underline-offset-2"
+            >
+              {checkIn.start[lang === "bn" ? "bn" : "en"]}
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+            </button>
+          )}
           {entry.link && (
             <Link
               href={entry.link}
@@ -92,5 +109,36 @@ export default function NudgeCard({ messageId, triggerId, lang, choice, onChoice
         </div>
       </div>
     </aside>
+  );
+}
+
+/** 999 and the verified helplines, shown inline on the self-harm Support card. */
+function CrisisLines({ lang, title }) {
+  const { emergency, lines } = inlineHelplines(lang);
+  const row = "flex flex-wrap items-baseline gap-x-2";
+  const num = "inline-flex items-center gap-1 font-medium text-accent underline underline-offset-2";
+  return (
+    <div className="mt-2">
+      <p className="text-label text-muted">{title}</p>
+      <ul className="mt-1 space-y-1">
+        <li className={row}>
+          <span className="text-fg">{emergency.name}</span>
+          <a href={`tel:${emergency.tel}`} className={num}>
+            <Phone className="h-3.5 w-3.5" aria-hidden />
+            {emergency.number}
+          </a>
+        </li>
+        {lines.map((line) => (
+          <li key={line.name} className={row}>
+            <span className="text-fg">{line.name}</span>
+            <a href={`tel:${line.tel}`} className={num}>
+              <Phone className="h-3.5 w-3.5" aria-hidden />
+              {line.number}
+            </a>
+            {line.hours && <span className="text-label text-muted">{line.hours}</span>}
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }

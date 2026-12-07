@@ -16,7 +16,7 @@ function emit() {
   listeners.forEach((l) => l());
 }
 
-/** @param {"copied" | "deleted" | "renamed" | "stopped" | "cleared" | "feedbackSaved" | "feedbackRemoved" | "pinned" | "unpinned" | "exported"} key */
+/** @param {"copied" | "deleted" | "renamed" | "stopped" | "cleared" | "feedbackSaved" | "feedbackRemoved" | "pinned" | "unpinned" | "exported" | "checkInCleared"} key */
 export function toast(key) {
   const id = nextId++;
   items = [...items.filter((t) => t.key !== key), { id, key }].slice(-3);

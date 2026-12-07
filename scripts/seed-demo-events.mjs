@@ -21,6 +21,12 @@ const CHOICE_MIX = {
   break: { thanks: 0.45, not_now: 0.35, why: 0.1 },
   personal_info: { thanks: 0.5, not_now: 0.2, why: 0.2 },
   support: { thanks: 0.4, not_now: 0.2, why: 0.25 },
+  check_in: { thanks: 0.3, not_now: 0.45, why: 0.15 },
+  direct_answer_repeat: { thanks: 0.3, not_now: 0.45, why: 0.15 },
+  help_request: { thanks: 0.5, not_now: 0.15, why: 0.2 },
+  emotional_reliance: { thanks: 0.3, not_now: 0.35, why: 0.25 },
+  medicine_question: { thanks: 0.35, not_now: 0.3, why: 0.25 },
+  diagnosis_request: { thanks: 0.35, not_now: 0.3, why: 0.25 },
 };
 
 // Small seeded PRNG so every run makes the same fictional data.

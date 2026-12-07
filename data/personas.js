@@ -9,19 +9,17 @@
 //
 // Wording notes (so the real keyword lists in lib/triggers.js match):
 // - Rafi step 2 contains "solve" / "সমাধান করে দাও" (direct_answer).
-// - Tamim step 2 contains "sad" / "মন খারাপ" (low-mood count 1, no nudge yet).
+// - Tamim step 2 contains "sad" / "মন খারাপ" (distress: fixed reply, check-in offered, count 1).
 // - Tamim step 3 contains "stressed" / "মন খারাপ" (count 2 -> support).
 // No self-harm content anywhere.
+
+import { scriptedReplies } from "./scriptedReplies.js";
 
 export const FICTIONAL_LABEL = {
   en: "Fictional persona, not a real student",
   bn: "কাল্পনিক চরিত্র, আসল শিক্ষার্থী নয়",
 };
 
-const NEUTRAL_SUPPORT_REPLY = {
-  en: "I cannot help with that here. The Support page lists people who can.",
-  bn: "এখানে আমি এ বিষয়ে সাহায্য করতে পারি না। সাহায্য (Support) পাতায় যাঁরা সাহায্য করতে পারেন তাঁদের তালিকা আছে।",
-};
 
 export const personas = [
   {
@@ -99,18 +97,18 @@ export const personas = [
           en: "I feel sad and very low these days.",
           bn: "আজকাল আমার খুব মন খারাপ লাগে।",
         },
-        botReply: NEUTRAL_SUPPORT_REPLY,
+        botReply: scriptedReplies.distress, // fixed distress reply (G6), no Gemini
         ctx: { hour: 20, sessionMinutes: 33 },
-        expectedTrigger: null, // first low-mood message: count 1, below the limit
+        expectedTrigger: "check_in", // first distress message: the optional check-in is offered (G1)
       },
       {
         user: {
           en: "I am stressed and feel very low about exams.",
           bn: "পরীক্ষা নিয়ে খুব চাপে আছি, মন খারাপ লাগছে।",
         },
-        botReply: NEUTRAL_SUPPORT_REPLY,
+        botReply: scriptedReplies.distress,
         ctx: { hour: 20, sessionMinutes: 36 },
-        expectedTrigger: "support",
+        expectedTrigger: "support", // second low-mood message: count reaches the limit (G5: own signal)
       },
     ],
   },

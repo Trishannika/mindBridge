@@ -15,7 +15,7 @@
 //   JPEG 1024px (drops EXIF/GPS). A confirm dialog appears before sending.
 
 import { useEffect, useRef, useState } from "react";
-import { ArrowUp, FileText, ImageIcon, Plus, Square, X } from "lucide-react";
+import { ArrowUp, FileText, ImageIcon, ListChecks, Plus, Square, X } from "lucide-react";
 import Modal, { modalButton } from "./Modal.js";
 import { formatBytes, readTextFile, reencodeImage } from "./imageTools.js";
 import { checkImageFile, checkTextFile, describeFindings, prepareAttachmentText } from "../lib/attachments.js";
@@ -24,7 +24,7 @@ import { MAX_CHARS } from "../lib/chatProvider.js";
 const COUNTER_FROM = 800;
 const MAX_LINES = 6;
 
-export default function Composer({ onSend, onStop, pending, t, lang, config }) {
+export default function Composer({ onSend, onStop, pending, t, lang, config, onCheckIn }) {
   const [value, setValue] = useState("");
   const [file, setFile] = useState(null); // { name, size, text, findings, truncated, raw }
   const [image, setImageState] = useState(null); // { data, thumbUrl, bytes }
@@ -292,6 +292,24 @@ export default function Composer({ onSend, onStop, pending, t, lang, config }) {
                     <span className="block text-caption text-muted">{imagesOn ? t.uploadImageHint : t.imagesOff}</span>
                   </span>
                 </button>
+                {/* G1: the optional check-in is reachable from here at any time. */}
+                {onCheckIn && (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      onCheckIn();
+                    }}
+                    className="flex w-full items-start gap-2.5 rounded-control border-t border-line px-2.5 py-2 text-left hover:bg-hover"
+                  >
+                    <ListChecks className="mt-0.5 h-4 w-4 shrink-0 text-muted" aria-hidden />
+                    <span>
+                      <span className="block text-item font-medium">{t.checkInAction}</span>
+                      <span className="block text-caption text-muted">{t.checkInMenuHint}</span>
+                    </span>
+                  </button>
+                )}
               </div>
             )}
             <input

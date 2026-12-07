@@ -19,6 +19,7 @@ import { DEFAULT_STYLE, normalizeStyle } from "../lib/responseStyle.js";
 import { togglePin } from "../lib/chatTools.js";
 import { sanitize } from "../lib/sanitizer.js";
 import { isOptedIn, setOptIn } from "../lib/telemetry.js";
+import { EMPTY_SESSION, loadSession, saveSession } from "../lib/sessionState.js";
 
 export const UI_KEYS = {
   chats: "mindbridge.chats",
@@ -30,6 +31,8 @@ export const UI_KEYS = {
   pinnedChats: "mindbridge.pinnedChats", // chat ids, newest pin first
   feedback: "mindbridge.feedback", // { [messageId]: "up" | "down" }, local only
   responseStyle: "mindbridge.responseStyle", // { length, tone } presets
+  learningSupport: "mindbridge.learningSupport", // G8 setting, default true
+  // "mindbridge.session" (sessionStorage): G1/G2/G5 counters, lib/sessionState.js
 };
 
 export const TEXT_SCALE = { small: 0.9, medium: 1, large: 1.15 };
@@ -47,6 +50,8 @@ const SERVER_STATE = Object.freeze({
   pinnedChats: [],
   feedback: {},
   responseStyle: DEFAULT_STYLE,
+  learningSupport: true,
+  session: EMPTY_SESSION,
   activeChatId: null,
   lowMoodCount: 0,
   nudgeHistory: [],
@@ -74,6 +79,14 @@ function readSessionStart() {
     return start;
   } catch {
     return Date.now();
+  }
+}
+
+function sessionStore() {
+  try {
+    return window.sessionStorage;
+  } catch {
+    return null;
   }
 }
 
@@ -126,6 +139,9 @@ function init() {
       return f && typeof f === "object" && !Array.isArray(f) ? f : {};
     })(),
     responseStyle: normalizeStyle(loadJSON(UI_KEYS.responseStyle, DEFAULT_STYLE)),
+    learningSupport: loadJSON(UI_KEYS.learningSupport, true) !== false,
+    // Browser-session counters: a new tab / session starts at zero.
+    session: loadSession(sessionStore()),
     activeChatId: chats.some((c) => c.id === activeChatId) ? activeChatId : null,
     lowMoodCount: loadJSON(KEYS.lowMoodCount, 0),
     nudgeHistory: loadJSON(KEYS.nudgeHistory, []),
@@ -148,6 +164,7 @@ const PERSIST = {
   pinnedChats: UI_KEYS.pinnedChats,
   feedback: UI_KEYS.feedback,
   responseStyle: UI_KEYS.responseStyle,
+  learningSupport: UI_KEYS.learningSupport,
   // theme is saved by setThemePref (null = system), not here.
 };
 
@@ -213,6 +230,12 @@ export const actions = {
   },
   setDebugField: (field, value) => setState({ [field]: value }),
   setCounters: (lowMoodCount, nudgeHistory) => setState({ lowMoodCount, nudgeHistory }),
+  /** Browser-session counters (G1, G2, G5). Kept in sessionStorage, never logged. */
+  setSession: (session) => {
+    saveSession(sessionStore(), session);
+    setState({ session });
+  },
+  setLearningSupport: (on) => setState({ learningSupport: Boolean(on) }),
 
   /**
    * Privacy page "Delete everything": clears all local data except language
