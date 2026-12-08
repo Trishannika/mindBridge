@@ -29,7 +29,6 @@ import { closingMessage, ENDING_FIXED_KEY, settleAnswers } from "../lib/checkIn.
 import { toast } from "./toast.js";
 import { markForReveal } from "./reveal.js";
 import { beginRequest, endRequest, stopActiveRequest } from "./requestControl.js";
-import { timeGreeting } from "../lib/chatTools.js";
 import { useAppConfig } from "./useAppConfig.js";
 import { sanitize } from "../lib/sanitizer.js";
 import { ArrowDown, ArrowUp, BookOpen, ClipboardCheck, FileText, ListTodo, Lock, Plus, Sparkles } from "lucide-react";
@@ -505,30 +504,30 @@ export default function ChatView() {
   const lastUserId = messages.findLast((m) => m.role === "user")?.id;
 
   const composer = demoOnly ? (
-    <div className="flex flex-col items-center gap-3 rounded-input border border-line bg-surface p-3 text-center shadow-input sm:flex-row sm:justify-between sm:pl-5 sm:text-left">
+    <div className="flex flex-col items-center gap-3 rounded-input border border-line bg-surface p-3 text-center shadow-sm sm:flex-row sm:justify-between sm:pl-5 sm:text-left">
       <p className="text-item text-fg">{t.demoOnlyNote}</p>
       <Link
         href="/demo"
-        className="inline-flex h-8 shrink-0 items-center rounded-full bg-primary px-3.5 text-label font-medium text-primary-fg hover:bg-primary-hover"
+        className="inline-flex h-9 shrink-0 items-center rounded-full bg-primary px-4 text-label font-medium text-primary-fg transition-colors hover:bg-primary-hover"
       >
         {t.demoOnlyButton}
       </Link>
     </div>
   ) : readOnly ? (
     // Read-only demo chat: a tidy, disabled-looking composer.
-    <div className="flex items-center gap-3 rounded-input border border-line bg-subtle py-2.5 pl-4 pr-2.5" aria-disabled="true">
-      <Lock className="h-4 w-4 shrink-0 text-muted" aria-hidden />
+    <div className="flex items-center gap-3 rounded-input border border-line bg-surface-2 py-2.5 pl-4 pr-2.5 shadow-sm">
+      <Lock className="h-[18px] w-[18px] shrink-0 text-muted" strokeWidth={1.75} aria-hidden />
       <p className="min-w-0 flex-1 text-label text-muted sm:text-item">{t.account.readOnly}</p>
       <button
         type="button"
         onClick={() => actions.newChat()}
-        className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-line bg-surface px-3 text-label font-medium text-fg transition-colors hover:bg-hover"
+        className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-accent-soft px-3 text-label font-medium text-accent transition-colors hover:bg-surface-3"
       >
-        <Plus className="h-4 w-4" aria-hidden />
+        <Plus className="h-[18px] w-[18px]" strokeWidth={2} aria-hidden />
         {t.newChat}
       </button>
-      <span aria-hidden className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-full bg-hover text-muted sm:inline-flex">
-        <ArrowUp className="h-4 w-4" />
+      <span aria-hidden className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface-3 text-faint sm:inline-flex">
+        <ArrowUp className="h-[18px] w-[18px]" />
       </span>
     </div>
   ) : (
@@ -548,10 +547,10 @@ export default function ChatView() {
   );
 
   const safetyLine = (
-    <p className="mt-2 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-center text-caption text-muted">
+    <p className="mt-2 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-center text-caption text-faint">
       {config && (
-        // The top bar shows the model label from xl up; here below that.
-        <span className="rounded-full border border-line px-2 leading-5 tabular-nums xl:hidden">{config.modelLabel}</span>
+        // The top bar shows the model label from md up; here below that.
+        <span className="rounded-full border border-line px-2 leading-5 tabular-nums md:hidden">{config.modelLabel}</span>
       )}
       <span>{t.note}</span>
     </p>
@@ -563,31 +562,27 @@ export default function ChatView() {
   if (empty) {
     return (
       <main className="relative flex min-h-0 flex-1 flex-col overflow-y-auto">
-        <div className="relative mx-auto flex w-full max-w-[720px] flex-1 flex-col justify-center px-4 pb-[8vh] pt-6">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute left-1/2 top-[40%] h-[420px] w-[640px] max-w-full -translate-x-1/2 -translate-y-1/2 opacity-60 dark:opacity-100"
-            style={{
-              background:
-                "radial-gradient(closest-side, var(--glow-1), var(--glow-2) 55%, transparent 100%)",
-            }}
-          />
-          <div className="relative mb-3 flex justify-center">
-            <Logo size={40} />
-          </div>
-          <p className="relative mb-1 text-center text-item text-muted">
-            {timeGreeting(new Date().getHours(), s.lang)}
-          </p>
-          <h1 className="text-accent-gradient relative mb-6 text-center text-title font-semibold tracking-[-0.01em] sm:text-[24px]">
-            {t.greeting}
-          </h1>
-          <div className="relative">
-            {temporaryNote}
-            {composer}
-            {safetyLine}
-          </div>
-          {/* Four suggestion cards, 2x2 (one column on narrow phones). */}
-          <ul className="relative mt-6 grid grid-cols-1 gap-2.5 min-[480px]:grid-cols-2">
+        <div className="relative mx-auto flex w-full max-w-[760px] flex-1 flex-col justify-center gap-4 px-4 py-4 sm:gap-6 sm:py-10">
+          {/* Hero card: the full logo lockup (mark, wordmark, both tagline
+              lines), the greeting, one line and the survey chip. The teal glow
+              stays inside this card (hero-card utility). */}
+          <section
+            aria-labelledby="hero-tagline"
+            className="hero-card relative overflow-hidden rounded-[var(--radius-lg)] border border-line px-4 py-6 text-center shadow-sm sm:px-10 sm:py-10"
+          >
+            <div className="flex flex-col items-center">
+              <Logo variant="full" size={48} wordmarkSize="lg" align="center" lang={s.lang} />
+              <h1 id="hero-tagline" className="mt-5 text-title font-semibold tracking-[-0.01em] text-fg sm:text-display">
+                {t.greeting}
+              </h1>
+              <p className="mt-2 max-w-[52ch] text-body text-muted">{t.greetingSub}</p>
+              <p className="mt-4 inline-flex max-w-full items-center rounded-full border border-accent/40 px-3 py-1 text-label font-medium text-accent">
+                <span className="min-w-0">{t.heroChip}</span>
+              </p>
+            </div>
+          </section>
+          {/* Four suggestion cards, 2x2 (title only on narrow phones). */}
+          <ul className="relative grid grid-cols-2 gap-2 sm:gap-3">
             {t.suggestions.map((sug) => {
               const Icon = SUGGESTION_ICONS[sug.icon];
               return (
@@ -596,28 +591,33 @@ export default function ChatView() {
                     type="button"
                     onClick={() => handleSend(sug.prompt)}
                     disabled={demoOnly}
-                    className="group flex h-full w-full items-start gap-3 rounded-card border border-line bg-surface p-3.5 text-left shadow-sm transition-colors hover:border-accent/40 hover:bg-subtle disabled:cursor-not-allowed disabled:opacity-60"
+                    className="group flex h-full w-full items-center gap-3 rounded-card border border-line bg-surface p-3 text-left min-[480px]:items-start min-[480px]:p-4 shadow-sm transition-[border-color,background-color,translate] hover:-translate-y-px hover:border-accent/50 hover:bg-hover active:bg-surface-3 disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:hover:translate-y-0"
                   >
-                    <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-control bg-accent-soft text-accent">
-                      <Icon className="h-4 w-4" aria-hidden />
+                    <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-control bg-accent-soft text-accent">
+                      <Icon className="h-[18px] w-[18px]" strokeWidth={1.75} aria-hidden />
                     </span>
                     <span className="min-w-0">
                       <span className="block text-item font-medium text-fg">{sug.title}</span>
-                      <span className="mt-0.5 line-clamp-2 block text-label text-muted">{sug.prompt}</span>
+                      <span className="mt-0.5 line-clamp-2 hidden text-label text-muted min-[480px]:block">{sug.prompt}</span>
                     </span>
                   </button>
                 </li>
               );
             })}
           </ul>
+          <div className="relative">
+            {temporaryNote}
+            {composer}
+            {safetyLine}
+          </div>
           {/* G1: the optional check-in stays reachable from the empty state. */}
-          <div className="relative mt-4 flex justify-center">
+          <div className="relative -mt-2 flex justify-center">
             <button
               type="button"
               onClick={() => openCheckIn("new")}
-              className="inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-label text-muted transition-colors hover:bg-hover hover:text-fg"
+              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line px-3 text-label font-medium text-muted transition-colors hover:bg-hover hover:text-fg active:bg-surface-3"
             >
-              <ClipboardCheck className="h-4 w-4" aria-hidden />
+              <ClipboardCheck className="h-[18px] w-[18px]" strokeWidth={1.75} aria-hidden />
               {t.checkInAction}
             </button>
           </div>
@@ -678,9 +678,9 @@ export default function ChatView() {
             type="button"
             onClick={scrollToBottom}
             aria-label={t.scrollToBottom}
-            className="absolute -top-12 right-5 inline-flex h-8 w-8 items-center justify-center rounded-full border border-line bg-surface text-muted shadow-md hover:text-fg sm:left-1/2 sm:right-auto sm:-translate-x-1/2"
+            className="absolute -top-12 right-5 inline-flex h-9 w-9 animate-pop-in items-center justify-center rounded-full border border-line bg-surface text-muted shadow-md transition-colors hover:bg-hover hover:text-fg sm:left-1/2 sm:right-auto sm:-translate-x-1/2"
           >
-            <ArrowDown className="h-4 w-4" aria-hidden />
+            <ArrowDown className="h-[18px] w-[18px]" aria-hidden />
           </button>
         )}
         {temporaryNote}

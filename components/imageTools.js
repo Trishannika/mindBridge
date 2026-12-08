@@ -30,7 +30,7 @@ export async function reencodeImage(file) {
   canvas.width = width;
   canvas.height = height;
   const ctx = canvas.getContext("2d");
-  ctx.fillStyle = "#ffffff"; // PNG transparency becomes white in JPEG
+  ctx.fillStyle = "white"; // PNG transparency becomes white in JPEG
   ctx.fillRect(0, 0, width, height);
   ctx.drawImage(bitmap, 0, 0, width, height);
   bitmap.close?.();

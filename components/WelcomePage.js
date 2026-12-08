@@ -28,6 +28,7 @@ import {
   X,
 } from "lucide-react";
 import Logo from "./Logo.js";
+import ThemeToggle from "./ThemeToggle.js";
 import { LangToggle } from "./AuthPage.js";
 import { actions, useAppState } from "./appStore.js";
 import { SURVEY_TAG, welcomeText as W } from "../data/welcomeText.js";
@@ -151,10 +152,10 @@ export default function WelcomePage() {
       <header className="sticky top-0 z-30 border-b border-line bg-app/90 backdrop-blur">
         <div className={`${section} flex h-14 items-center justify-between gap-3`}>
           <Link href="/" className="flex min-w-0 items-center gap-2">
-            <Logo size={26} />
-            <span className="truncate text-heading font-semibold">MindVero</span>
+            <Logo variant="compact" size={28} lang={lang} className="max-sm:[&_.tagline-1]:hidden max-sm:[&_.wordmark]:hidden" />
           </Link>
           <div className="flex shrink-0 items-center gap-2">
+            <ThemeToggle className="h-8 w-8" />
             <LangToggle lang={lang} />
             <button type="button" onClick={goChat} className="inline-flex h-8 items-center rounded-control px-3 text-label font-medium text-muted hover:bg-hover hover:text-fg">
               {W.skip[lang]}
@@ -166,12 +167,23 @@ export default function WelcomePage() {
       <main>
         {/* a. Hero */}
         <section aria-labelledby="hero-title" className="relative overflow-hidden">
-          <div aria-hidden="true" className="bg-accent-gradient pointer-events-none absolute -top-40 left-1/2 h-[420px] w-[820px] -translate-x-1/2 rounded-full opacity-[0.12] blur-3xl" />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-40 left-1/2 h-[420px] w-[820px] max-w-full -translate-x-1/2 rounded-full"
+            style={{ background: "radial-gradient(closest-side, var(--glow-1), var(--glow-2) 60%, transparent 100%)" }}
+          />
           <div className={`${section} relative flex flex-col items-center pb-10 pt-12 text-center sm:pb-14 sm:pt-20`}>
-            <Logo size={56} />
-            <h1 id="hero-title" className="text-accent-gradient mt-5 text-[1.75rem] font-semibold leading-tight tracking-tight sm:text-[2.25rem]">
-              {W.hero.title}
-            </h1>
+            {/* Full logo lockup; the wordmark is the h1 (W.hero.title for screen readers). */}
+            <Logo
+              variant="full"
+              size={56}
+              wordmarkSize="lg"
+              align="center"
+              lang={lang}
+              as="h1"
+              id="hero-title"
+              srSuffix={W.hero.title.replace(/^MindVero/, "")}
+            />
             <p className="mt-4 max-w-[620px] text-body leading-relaxed text-fg/85 sm:text-[1.0625rem]">{W.hero.purpose[lang]}</p>
             <div className="mt-8 flex w-full flex-col justify-center gap-3 sm:w-auto sm:flex-row">
               <button type="button" onClick={goChat} className={primaryBtn}>
@@ -422,8 +434,11 @@ export default function WelcomePage() {
 
       {/* i. Footer */}
       <footer className="border-t border-line">
-        <div className={`${section} flex flex-col items-center justify-between gap-3 py-6 text-caption text-muted sm:flex-row`}>
-          <p className="text-center sm:text-left">{W.footer.line[lang]}</p>
+        <div className={`${section} flex flex-col items-center justify-between gap-4 py-8 text-caption text-muted sm:flex-row sm:items-end`}>
+          <div className="flex flex-col items-center gap-3 sm:items-start">
+            <Logo variant="full" size={28} lang={lang} align="start" className="max-sm:items-center max-sm:text-center" />
+            <p className="text-center sm:text-left">{W.footer.line[lang]}</p>
+          </div>
           <div className="flex items-center gap-4">
             <Link href="/privacy" className="hover:text-fg hover:underline">
               {W.footer.privacy[lang]}

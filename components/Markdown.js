@@ -22,7 +22,7 @@ function CodeBlock({ language, code, labels }) {
           type="button"
           onClick={() => copy(code)}
           aria-label={copied ? labels.copied : labels.copyCode}
-          className="inline-flex h-7 items-center gap-1.5 rounded-control px-2 text-caption font-medium text-muted hover:bg-subtle hover:text-fg"
+          className="inline-flex h-7 items-center gap-1.5 rounded-control px-2 text-caption font-medium text-muted transition-colors hover:bg-hover hover:text-fg active:bg-surface-3"
         >
           {copied ? <Check className="h-3.5 w-3.5" aria-hidden /> : <Copy className="h-3.5 w-3.5" aria-hidden />}
           <span>{copied ? labels.copied : labels.copy}</span>
@@ -48,7 +48,7 @@ function buildComponents(labels) {
     em: (props) => <em className="italic" {...clean(props)} />,
     a: (props) => {
       const { href = "", ...rest } = clean(props);
-      const cls = "font-medium text-accent underline underline-offset-2";
+      const cls = "text-accent underline decoration-accent/40 underline-offset-2 transition-colors hover:decoration-accent";
       if (/^\/(?!\/)/.test(href)) return <Link href={href} className={cls} {...rest} />;
       return <a href={href} {...rest} target="_blank" rel="noopener noreferrer" className={cls} />;
     },
@@ -60,18 +60,18 @@ function buildComponents(labels) {
     h2: (props) => <h3 className="mb-2 mt-5 text-heading font-semibold first:mt-0" {...clean(props)} />,
     h3: (props) => <h4 className="mb-1.5 mt-4 text-heading font-semibold first:mt-0" {...clean(props)} />,
     h4: (props) => <h4 className="mb-1.5 mt-4 text-body font-semibold first:mt-0" {...clean(props)} />,
-    blockquote: (props) => <blockquote className="my-3 border-l-2 border-line pl-3 text-muted" {...clean(props)} />,
+    blockquote: (props) => <blockquote className="my-3 border-l-[3px] border-accent/40 pl-3 text-muted" {...clean(props)} />,
     hr: () => <hr className="my-5 border-line" />,
     table: (props) => (
-      <div className="my-4 overflow-x-auto">
+      <div className="my-4 overflow-x-auto rounded-card border border-line">
         <table className="w-full border-collapse text-item tabular-nums" {...clean(props)} />
       </div>
     ),
-    th: (props) => <th className="border-b border-line px-3 py-2 text-left font-medium text-muted first:pl-0" {...clean(props)} />,
-    td: (props) => <td className="border-b border-line px-3 py-2 align-top first:pl-0" {...clean(props)} />,
+    th: (props) => <th className="border-b border-line bg-surface-2 px-3 py-2 text-left font-medium text-muted" {...clean(props)} />,
+    td: (props) => <td className="border-b border-line px-3 py-2 align-top [tr:last-child>&]:border-b-0" {...clean(props)} />,
     // Inline code (block code is rendered by `pre` -> CodeBlock).
     code: ({ className, ...props }) => (
-      <code className={`rounded-[4px] bg-subtle px-1.5 py-0.5 font-mono text-[0.875em] ${className ?? ""}`} {...clean(props)} />
+      <code className={`rounded-control border border-line bg-surface-2 px-1.5 py-px font-mono text-[0.875em] ${className ?? ""}`} {...clean(props)} />
     ),
     pre: ({ children }) => {
       const props = children?.props ?? {};
@@ -85,7 +85,7 @@ function buildComponents(labels) {
 /** @param {{ text: string, labels: { code: string, copy: string, copyCode: string, copied: string } }} props */
 export default function Markdown({ text, labels }) {
   return (
-    <div className="break-words text-body">
+    <div className="measure break-words text-body text-bot">
       <ReactMarkdown remarkPlugins={[remarkGfm]} skipHtml components={buildComponents(labels)}>
         {text}
       </ReactMarkdown>

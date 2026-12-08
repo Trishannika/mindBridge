@@ -1,67 +1,126 @@
 @import "tailwindcss";
 
-/* Dark mode follows the .dark class on <html> (set by the theme setting). */
-@custom-variant dark (&:where(.dark, .dark *));
+/* Dark mode follows data-theme="dark" on <html>: set before first paint by
+   the inline script in app/layout.js (lib/theme.js), then by the theme
+   setting. Dark is the default. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
-/* ---------- Design tokens (light) ---------- */
+/* =====================================================================
+   MindVero design tokens.
+   Dark is the primary design: deep green-black surfaces tinted toward teal
+   (never pure black) with one bright teal accent. Light: clean off-white with
+   the same teal family (the extension's #0f6e56).
+   EVERY colour in the app comes from here (lib/designTokens.test.mjs fails
+   on a hex / rgb colour in components or app files). Text / background
+   pairs are checked by scripts/contrast-check.mjs (runs before every build).
+   ===================================================================== */
+
+/* ---------- Colour tokens (light) ----------
+   From the light extension look: soft off-white page, white cards with a
+   hairline border and a very soft shadow, deep teal for text-safe accents
+   (links, selected nav, buttons), mint for tinted fills (chips, selected
+   items, nudge cards), warm cream for the warning box, dark green-grey text
+   and muted green-grey secondary text. The light accent is a deeper teal than
+   the dark theme's bright teal so accent text passes WCAG AA. */
 :root {
-  --app-bg: #ffffff;
-  --sidebar-bg: #f7f8fa;
-  --surface: #ffffff;
-  --subtle: #f3f4f6;
-  --hover: #eef0f3;
-  --border: #e5e7eb;
-  --text: #0f172a;
-  --muted: #64748b; /* 4.7:1 on white, 4.5:1 on the sidebar */
-  --bubble: #f3f4f6;
-  /* One accent family: indigo -> sky. Solid accent = indigo (6.3:1 on white). */
-  --accent: #4f46e5;
-  --accent-soft: #eef2ff;
-  --accent-from: #4f46e5;
-  --accent-to: #0ea5e9;
-  /* Gradient TEXT needs 3:1 (large text), so its sky end is a shade darker. */
-  --accent-text-from: #4f46e5;
-  --accent-text-to: #0284c7;
-  --ring: rgb(79 70 229 / 0.4);
-  --input-shadow: 0 1px 2px rgb(0 0 0 / 0.06);
-  --code-bg: #f8fafc;
-  --code-text: #0f172a;
+  --bg: #f6f8f6;
+  --surface-1: #ffffff;
+  --surface-2: #eff4f1;
+  --surface-3: #e3ece7;
+  --border: #dfe7e2;
+  --border-strong: #75897f;
+  --text: #1b2a25;
+  --text-muted: #4d605a;
+  --text-faint: #5a6c66;
+  --accent: #0b6650;
+  --accent-hover: #084f3e;
+  --accent-soft: #e2f3ec;
+  --accent-contrast: #ffffff;
+  --danger: #a32d2d;
+  --danger-hover: #852222;
+  --danger-soft: #fcebeb;
+  --danger-border: #c96a6a;
+  --danger-fill: #a32d2d;
+  --danger-fill-hover: #852222;
+  --danger-contrast: #ffffff;
+  --warning: #7d4a0b;
+  --warning-soft: #fbf3e1;
+  --success: #3b6d11;
+  --info: #1f5f9e;
+  /* chat roles */
+  --user-bubble: #e6f3ed;
+  --bot-text: var(--text);
+  /* nudge card and Support card */
+  --nudge-bg: #eff8f4;
+  --nudge-border: #cbe6da;
+  --support-bg: #e8f5ef;
+  --support-border: #4f8f7d;
+  /* code, overlay, toast, scrollbars, glow */
+  --code-bg: #f3f7f5;
+  --code-text: var(--text);
+  --overlay: rgb(16 32 27 / 0.4);
+  --toast-bg: #13261f;
+  --toast-fg: #eaf4f1;
+  --scrollbar: #cbd8d1;
+  --scrollbar-hover: #a9bcb3;
+  --glow-1: rgb(11 102 80 / 0.1);
+  --glow-2: rgb(11 102 80 / 0.03);
+  --selection: rgb(11 102 80 / 0.18);
+  --focus-glow: 0 0 0 4px rgb(11 102 80 / 0.15);
+  --shadow-sm-value: 0 1px 2px rgb(27 42 37 / 0.05);
+  --shadow-md-value: 0 6px 20px rgb(27 42 37 / 0.06);
+  --shadow-lg-value: 0 16px 44px rgb(27 42 37 / 0.12);
+  --hero-from: #eaf6f0;
+  --hero-to: #ffffff;
+  color-scheme: light;
 
-  /* Pass 3 tokens. Names from the design brief; the older names above stay as
-     aliases so existing classes keep working:
-       background = --app-bg, surface = --surface, surface-2 = --subtle,
-       border = --border, text = --text, text-muted = --muted,
-       primary text/links = --accent (indigo). */
-  --surface-2: var(--subtle);
-  --primary: #4f46e5; /* filled buttons: white text 6.3:1 */
-  --primary-hover: #4338ca; /* 7.9:1 */
-  --primary-fg: #ffffff;
-  --primary-soft: var(--accent-soft);
-  --sky: #0284c7; /* accent (sky): 4.1:1 on white, icons and large text only */
-  --danger: #b91c1c; /* 6.5:1 on white */
-  --danger-hover: #991b1b;
-  /* Filled destructive buttons, both themes: white text 6.5:1. */
-  --danger-fill: #b91c1c;
-  --danger-fill-hover: #991b1b;
-  --danger-soft: #fef2f2;
-  --danger-line: #fecaca;
-  --overlay: rgb(15 23 42 / 0.4);
-  --toast-bg: #111827;
-  --toast-fg: #ffffff;
-  --glow-1: rgb(79 70 229 / 0.09);
-  --glow-2: rgb(14 165 233 / 0.05);
-  --scrollbar: #d4d8de;
-  --scrollbar-hover: #b3b9c2;
-  --shadow-sm-value: 0 1px 2px rgb(15 23 42 / 0.06);
-  --shadow-md-value: 0 8px 24px rgb(15 23 42 / 0.08);
-  --shadow-lg-value: 0 16px 48px rgb(15 23 42 / 0.16);
+  /* ---------- Scales ---------- */
+  /* spacing: 4px / 8px grid */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 32px;
+  --space-8: 40px;
+  --space-9: 48px;
+  --space-10: 64px;
+  /* motion */
+  --dur-fast: 120ms;
+  --dur: 180ms;
+  --dur-slow: 280ms;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  /* chat reading width */
+  --chat-measure: 72ch;
 
   /* Type scale multipliers: Settings > Text size (--ui-scale, set on <html>)
      and the language (Bangla glyphs look smaller, so Bangla is 16/15 larger). */
   --lang-scale: 1;
   --fs: calc(var(--ui-scale, 1) * var(--lang-scale));
-  --lh-body: 1.65;
+  --lh-body: 1.6;
   --lh-item: 1.5;
+
+  /* ---------- Older names (aliases, so existing classes keep working) ---------- */
+  --app-bg: var(--bg);
+  --sidebar-bg: var(--surface-1);
+  --surface: var(--surface-1);
+  --subtle: var(--surface-2);
+  --hover: var(--surface-2);
+  --muted: var(--text-muted);
+  --bubble: var(--user-bubble);
+  --ring: var(--accent);
+  --primary: var(--accent);
+  --primary-hover: var(--accent-hover);
+  --primary-fg: var(--accent-contrast);
+  --primary-soft: var(--accent-soft);
+  --sky: var(--info);
+  --danger-line: var(--danger-border);
+  --accent-from: var(--accent);
+  --accent-to: var(--accent-hover);
+  --accent-text-from: var(--accent);
+  --accent-text-to: var(--accent-hover);
+  --input-shadow: var(--shadow-sm-value);
 }
 
 html[lang="bn"] {
@@ -70,78 +129,109 @@ html[lang="bn"] {
   --lh-item: 1.6;
 }
 
-/* ---------- Design tokens (dark) ---------- */
-.dark {
-  --app-bg: #0b0f14;
-  --sidebar-bg: #0f141a;
-  --surface: #151b23;
-  --subtle: #1b232c;
-  --hover: #1f2832;
-  --border: #232b35;
-  --text: #e6eaf0;
-  --muted: #8b97a6; /* 6.4:1 on the background */
-  --bubble: #1b232c;
-  --accent: #818cf8;
-  --accent-soft: rgb(129 140 248 / 0.14);
-  --accent-text-from: #818cf8;
-  --accent-text-to: #38bdf8;
-  --ring: rgb(129 140 248 / 0.4);
-  --input-shadow: 0 1px 2px rgb(0 0 0 / 0.3);
-  --code-bg: #10161d;
-  --code-text: #e6eaf0;
-  /* Filled buttons keep #4f46e5 in dark too: white on #818cf8 is only 2.9:1. */
-  --sky: #38bdf8; /* 8.9:1 on the dark background */
-  --danger: #fca5a5; /* 9.2:1 on the dark background */
-  --danger-hover: #fecaca;
-  --danger-soft: rgb(127 29 29 / 0.28);
-  --danger-line: #7f1d1d;
-  --overlay: rgb(0 0 0 / 0.55);
-  --toast-bg: #e6e8eb;
-  --toast-fg: #111827;
-  --glow-1: rgb(129 140 248 / 0.1);
-  --glow-2: rgb(56 189 248 / 0.05);
-  --scrollbar: #2b3440;
-  --scrollbar-hover: #3b4654;
-  --shadow-sm-value: 0 1px 2px rgb(0 0 0 / 0.3);
-  --shadow-md-value: 0 8px 24px rgb(0 0 0 / 0.35);
-  --shadow-lg-value: 0 16px 48px rgb(0 0 0 / 0.5);
+/* ---------- Colour tokens (dark, primary design, the default) ---------- */
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0a1513;
+  --surface-1: #0e1c19;
+  --surface-2: #142724;
+  --surface-3: #1b332e;
+  --border: #20382f;
+  --border-strong: #4a6d64;
+  --text: #e2eeeb;
+  --text-muted: #a2b8b2;
+  --text-faint: #8ba49e;
+  --accent: #2dd4bf;
+  --accent-hover: #5eead4;
+  --accent-soft: rgb(45 212 191 / 0.12);
+  --accent-contrast: #042420;
+  --danger: #f28b8b;
+  --danger-hover: #f7aaaa;
+  --danger-soft: rgb(242 139 139 / 0.12);
+  --danger-border: rgb(242 139 139 / 0.55);
+  --danger-fill: #a32d2d;
+  --danger-fill-hover: #8a2424;
+  --danger-contrast: #ffffff;
+  --warning: #f0c16a;
+  --warning-soft: rgb(240 193 106 / 0.12);
+  --success: #7bd69f;
+  --info: #84c5f4;
+  --user-bubble: #17302b;
+  --nudge-bg: #10241f;
+  --nudge-border: #1f4a40;
+  --support-bg: #12302a;
+  --support-border: #2a8a78;
+  --code-bg: #07110f;
+  --overlay: rgb(2 8 7 / 0.62);
+  --toast-bg: #dcebe7;
+  --toast-fg: #0a1513;
+  --scrollbar: #24403a;
+  --scrollbar-hover: #33574f;
+  --glow-1: rgb(45 212 191 / 0.13);
+  --glow-2: rgb(45 212 191 / 0.04);
+  --selection: rgb(45 212 191 / 0.3);
+  --focus-glow: 0 0 0 4px rgb(45 212 191 / 0.2);
+  --shadow-sm-value: 0 1px 2px rgb(0 0 0 / 0.35);
+  --shadow-md-value: 0 8px 24px rgb(0 0 0 / 0.4);
+  --shadow-lg-value: 0 16px 48px rgb(0 0 0 / 0.55);
+  --hero-from: #10261f;
+  --hero-to: #0e1c19;
   color-scheme: dark;
 }
 
 @theme inline {
   --font-sans: var(--font-inter), var(--font-bengali), ui-sans-serif, system-ui, sans-serif;
+  /* Sora: ONLY the "MindVero" wordmark and the logo lockup. */
+  --font-wordmark: var(--font-sora), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 
-  --color-app: var(--app-bg);
+  /* Colour utilities (bg-*, text-*, border-*). Older names stay as aliases. */
+  --color-app: var(--bg);
   --color-sidebar: var(--sidebar-bg);
-  --color-surface: var(--surface);
-  --color-subtle: var(--subtle);
+  --color-surface: var(--surface-1);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-subtle: var(--surface-2);
+  --color-hover: var(--surface-2);
   --color-line: var(--border);
+  --color-line-strong: var(--border-strong);
   --color-fg: var(--text);
-  --color-muted: var(--muted);
-  --color-hover: var(--hover);
-  --color-bubble: var(--bubble);
+  --color-muted: var(--text-muted);
+  --color-faint: var(--text-faint);
+  --color-bubble: var(--user-bubble);
+  --color-bot: var(--bot-text);
   --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
   --color-accent-soft: var(--accent-soft);
-  --color-ring: var(--ring);
+  --color-accent-contrast: var(--accent-contrast);
+  --color-ring: var(--accent);
   --color-code: var(--code-bg);
   --color-code-fg: var(--code-text);
-  --color-surface-2: var(--surface-2);
-  --color-primary: var(--primary);
-  --color-primary-hover: var(--primary-hover);
-  --color-primary-fg: var(--primary-fg);
-  --color-primary-soft: var(--primary-soft);
-  --color-sky: var(--sky);
+  --color-primary: var(--accent);
+  --color-primary-hover: var(--accent-hover);
+  --color-primary-fg: var(--accent-contrast);
+  --color-primary-soft: var(--accent-soft);
+  --color-sky: var(--info);
+  --color-info: var(--info);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
   --color-danger: var(--danger);
   --color-danger-hover: var(--danger-hover);
   --color-danger-soft: var(--danger-soft);
   --color-danger-fill: var(--danger-fill);
   --color-danger-fill-hover: var(--danger-fill-hover);
-  --color-danger-line: var(--danger-line);
+  --color-danger-contrast: var(--danger-contrast);
+  --color-danger-line: var(--danger-border);
+  --color-nudge: var(--nudge-bg);
+  --color-nudge-line: var(--nudge-border);
+  --color-support: var(--support-bg);
+  --color-support-line: var(--support-border);
   --color-overlay: var(--overlay);
   --color-toast: var(--toast-bg);
   --color-toast-fg: var(--toast-fg);
 
-  /* Type scale (4px grid). Nothing above 20px except the greeting (30px). */
+  /* Type scale: 12, 13, 14, 15 (body), 17, 20, 24, 32. Weights 400 / 500 for
+     text, 600 only for titles and the wordmark. */
   --text-caption: calc(12px * var(--fs));
   --text-caption--line-height: 1.5;
   --text-label: calc(13px * var(--fs));
@@ -150,69 +240,83 @@ html[lang="bn"] {
   --text-item--line-height: var(--lh-item);
   --text-body: calc(15px * var(--fs));
   --text-body--line-height: var(--lh-body);
-  --text-heading: calc(16px * var(--fs));
-  --text-heading--line-height: 1.5;
+  --text-heading: calc(17px * var(--fs));
+  --text-heading--line-height: 1.3;
   --text-title: calc(20px * var(--fs));
-  --text-title--line-height: 1.35;
-  --text-hero: calc(30px * var(--fs));
-  --text-hero--line-height: 1.25;
+  --text-title--line-height: 1.3;
+  --text-display: calc(24px * var(--fs));
+  --text-display--line-height: 1.3;
+  --text-hero: calc(32px * var(--fs));
+  --text-hero--line-height: 1.3;
 
-  /* Radius scale: control 8, card 12, bubble 18, input 24, pill full. */
+  /* Radii: sm 8 (controls), md 12 (cards), lg 16 (bubbles, hero), xl 24
+     (composer), pill. The older names map onto the same scale. */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+  --radius-pill: 999px;
   --radius-control: 8px;
   --radius-card: 12px;
-  --radius-bubble: 18px;
+  --radius-bubble: 16px;
   --radius-input: 24px;
 
-  /* Shadow scale: sm (inputs, chips), md (popovers, menus), lg (modals, panels). */
-  --shadow-input: var(--input-shadow);
+  /* Shadows: sm (inputs, chips), md (popovers, menus), lg (dialogs), glow (focus). */
+  --shadow-input: var(--shadow-sm-value);
   --shadow-sm: var(--shadow-sm-value);
   --shadow-md: var(--shadow-md-value);
   --shadow-lg: var(--shadow-lg-value);
+  --shadow-glow: var(--focus-glow);
 
-  /* One spacing scale: Tailwind's 4px grid (p-1 = 4px ... p-8 = 32px). */
+  /* Motion */
+  --ease-out: var(--ease);
+  --default-transition-duration: var(--dur);
+  --default-transition-timing-function: var(--ease);
+
+  /* One spacing scale: 4px grid (p-1 = 4px ... p-8 = 32px). */
   --spacing: 4px;
 }
 
-/* Gradients: only for the logo tile, send button, greeting text, the faint
-   empty-state glow and the sidebar active bar. Never behind body text. */
+/* Teal fill for primary buttons and the logo tile (no rainbow gradients). */
 @utility bg-accent-gradient {
-  background-image: linear-gradient(135deg, var(--accent-from), var(--accent-to));
+  background-color: var(--accent);
+  background-image: linear-gradient(135deg, var(--accent), var(--accent-hover));
 }
 @utility text-accent-gradient {
-  background-image: linear-gradient(90deg, var(--accent-text-from), var(--accent-text-to));
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: var(--accent);
 }
-/* Section labels: 13px / 500, uppercase, muted, 0.04em tracking. */
+/* Soft hero card: tinted surface with a teal glow inside it only. */
+@utility hero-card {
+  background-color: var(--surface-1);
+  background-image:
+    radial-gradient(120% 90% at 50% -20%, var(--glow-1), transparent 60%),
+    linear-gradient(180deg, var(--hero-from), var(--hero-to));
+}
+/* Section labels: 12px / 500, uppercase, muted, 0.04em tracking. */
 @utility section-label {
-  font-size: var(--text-label);
+  font-size: var(--text-caption);
   line-height: 1.5;
   font-weight: 500;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: var(--muted);
+  color: var(--text-muted);
+}
+/* Chat reading width (about 72 characters). */
+@utility measure {
+  max-width: var(--chat-measure);
 }
 
-/* New messages fade in (off with prefers-reduced-motion). */
+/* ---------- Motion ---------- */
 @keyframes msg-in {
   from {
     opacity: 0;
-    transform: translateY(4px);
+    transform: translateY(6px);
   }
   to {
     opacity: 1;
     transform: none;
   }
 }
-@utility animate-msg-in {
-  animation: msg-in 150ms ease-out both;
-  @media (prefers-reduced-motion: reduce) {
-    animation: none;
-  }
-}
-
-/* Settings dialog: backdrop fades, the panel fades and grows a little (180 ms). */
 @keyframes fade-in {
   from {
     opacity: 0;
@@ -224,21 +328,66 @@ html[lang="bn"] {
 @keyframes dialog-in {
   from {
     opacity: 0;
-    transform: translateY(6px) scale(0.98);
+    transform: translateY(8px) scale(0.985);
   }
   to {
     opacity: 1;
     transform: none;
   }
 }
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+@utility animate-msg-in {
+  animation: msg-in var(--dur-slow) var(--ease) both;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+@utility animate-nudge-in {
+  animation: msg-in var(--dur-slow) var(--ease) 60ms both;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
 @utility animate-fade-in {
-  animation: fade-in 180ms ease-out both;
+  animation: fade-in var(--dur) var(--ease) both;
   @media (prefers-reduced-motion: reduce) {
     animation: none;
   }
 }
 @utility animate-dialog-in {
-  animation: dialog-in 180ms ease-out both;
+  animation: dialog-in var(--dur) var(--ease) both;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+@utility animate-pop-in {
+  animation: pop-in var(--dur-fast) var(--ease) both;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+@utility skeleton-shimmer {
+  background-color: var(--surface-2);
+  background-image: linear-gradient(90deg, var(--surface-2) 0%, var(--surface-3) 50%, var(--surface-2) 100%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s linear infinite;
   @media (prefers-reduced-motion: reduce) {
     animation: none;
   }
@@ -249,7 +398,7 @@ html[lang="bn"] {
     font-size: 16px;
   }
   body {
-    background-color: var(--app-bg);
+    background-color: var(--bg);
     color: var(--text);
     font-family: var(--font-sans);
     font-size: calc(15px * var(--fs));
@@ -261,6 +410,10 @@ html[lang="bn"] {
   h2,
   h3 {
     letter-spacing: -0.01em;
+  }
+  ::selection {
+    background-color: var(--selection);
+    color: var(--text);
   }
 
   /* Thin custom scrollbars, token colours. */
@@ -285,25 +438,36 @@ html[lang="bn"] {
     background-color: var(--scrollbar-hover);
   }
 
-  /* Smooth theme switch: colours ease for 180ms (off with reduced motion). */
+  /* Smooth theme switch: colours ease for 200ms (off with reduced motion). */
   html.theme-anim,
   html.theme-anim * {
-    transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease !important;
+    transition:
+      background-color 200ms var(--ease),
+      border-color 200ms var(--ease),
+      color 200ms var(--ease),
+      fill 200ms var(--ease) !important;
   }
 
-  /* Visible keyboard focus everywhere, accent at 40%. In the base layer, so
-     components (e.g. the composer textarea) can turn it off with a utility. */
+  /* Visible keyboard focus everywhere: 2px teal with offset. In the base
+     layer, so components (e.g. the composer textarea) can turn it off. */
   :focus-visible {
-    outline: 2px solid var(--ring);
+    outline: 2px solid var(--accent);
     outline-offset: 2px;
   }
 
   button,
   a,
   input,
-  textarea {
-    transition-duration: 150ms;
-    transition-timing-function: ease;
+  textarea,
+  select,
+  summary {
+    transition-duration: var(--dur-fast);
+    transition-timing-function: var(--ease);
+  }
+  /* Pressed state for every button (uses `scale`, so translate utilities stay). */
+  button:not(:disabled):active,
+  a[href]:active {
+    scale: 0.98;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -312,6 +476,11 @@ html[lang="bn"] {
     *::after {
       transition-duration: 0ms !important;
       animation-duration: 0ms !important;
+      scroll-behavior: auto !important;
+    }
+    button:not(:disabled):active,
+    a[href]:active {
+      scale: none;
     }
   }
 }

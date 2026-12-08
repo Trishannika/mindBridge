@@ -172,7 +172,7 @@ export default function DemoPage() {
                 >
                   <span className="block text-body font-semibold">{p.name[lang] ?? p.name.en}</span>
                   <span className="mt-0.5 block text-item text-muted">{p.summary[lang] ?? p.summary.en}</span>
-                  <span className="mt-2 inline-block rounded-full bg-amber-100 px-2 py-0.5 text-caption font-medium text-amber-900 dark:bg-amber-900/50 dark:text-amber-100">
+                  <span className="mt-2 inline-block rounded-full border border-warning/40 bg-warning-soft px-2 py-0.5 text-caption font-medium text-warning">
                     {p.label[lang] ?? p.label.en}
                   </span>
                 </button>

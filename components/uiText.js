@@ -20,6 +20,11 @@ export const UI = {
     toDark: "Switch to dark mode",
     greeting: "How can I help you study today?",
     greetingSub: "Pick a suggestion or type your own question.",
+    heroChip: "Built on 12 HCI design guidelines from a survey of 430 students",
+    urgentHelp: "Urgent help",
+    // Top-bar theme toggle (aria-label and tooltip).
+    themeToLight: "Switch to light theme",
+    themeToDark: "Switch to dark theme",
     // Empty-state suggestion cards (2x2): icon, title, the prompt that is sent.
     suggestions: [
       { icon: "plan", title: "Make a study plan", prompt: "How should I plan revision for a data structures exam?" },
@@ -316,6 +321,10 @@ export const UI = {
     toDark: "ডার্ক মোডে যাও",
     greeting: "আজ পড়াশোনায় কীভাবে সাহায্য করতে পারি?",
     greetingSub: "একটি পরামর্শ বেছে নাও বা নিজের প্রশ্ন লেখো।",
+    heroChip: "৪৩০ জন শিক্ষার্থীর জরিপ থেকে নেওয়া ১২টি HCI ডিজাইন নির্দেশিকার ভিত্তিতে তৈরি",
+    urgentHelp: "জরুরি সাহায্য",
+    themeToLight: "লাইট থিমে যান",
+    themeToDark: "ডার্ক থিমে যান",
     suggestions: [
       { icon: "plan", title: "পড়ার পরিকল্পনা", prompt: "ডেটা স্ট্রাকচার পরীক্ষার রিভিশন কীভাবে পরিকল্পনা করব?" },
       { icon: "explain", title: "একটি বিষয় বোঝাও", prompt: "সালোকসংশ্লেষণ তিনটি সহজ ধাপে বুঝিয়ে বলো।" },

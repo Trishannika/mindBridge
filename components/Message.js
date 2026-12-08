@@ -82,7 +82,7 @@ function EditBox({ initial, t, onSave, onCancel }) {
         <button
           type="button"
           onClick={onCancel}
-          className="inline-flex h-8 items-center rounded-full border border-line bg-surface px-3.5 text-label font-medium hover:bg-subtle"
+          className="inline-flex h-8 items-center rounded-full border border-line bg-surface px-3.5 text-label font-medium transition-colors hover:bg-hover active:bg-surface-3"
         >
           {t.cancel}
         </button>
@@ -146,12 +146,12 @@ export function UserMessage({ message, t, lang, onEdit }) {
             onClick={() => setEditing(true)}
             aria-label={`${t.editMessage} (${t.usesOneRequest})`}
             title={`${t.editMessage} (${t.usesOneRequest})`}
-            className="mb-1 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-control text-muted transition-[opacity,color,background-color] hover:bg-subtle hover:text-fg focus-visible:opacity-100 lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100"
+            className="mb-1 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-control text-muted transition-[opacity,color,background-color] hover:bg-hover hover:text-fg active:bg-surface-3 focus-visible:opacity-100 lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100"
           >
             <Pencil className="h-[15px] w-[15px]" strokeWidth={1.75} aria-hidden />
           </button>
         )}
-        <div className="max-w-[78%] whitespace-pre-wrap break-words rounded-bubble bg-subtle px-3.5 py-2.5 text-body text-fg">
+        <div className="max-w-[78%] whitespace-pre-wrap break-words rounded-bubble rounded-br-[var(--radius-sm)] bg-bubble px-4 py-2.5 text-body text-fg">
           {sanitize(message.text)}
         </div>
       </div>
@@ -167,7 +167,7 @@ export function BotMessage({ message, lang, t, onChoice, onAction, onRegenerate,
   const reveal = useReveal(message.id, text);
   const labels = { code: t.code, copy: t.copy, copyCode: t.copyCode, copied: t.copied };
   const action =
-    "inline-flex h-7 w-7 items-center justify-center rounded-control text-muted transition-[opacity,color,background-color] hover:bg-subtle hover:text-fg focus-visible:opacity-100 lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100";
+    "inline-flex h-7 w-7 items-center justify-center rounded-control text-muted transition-[opacity,color,background-color] hover:bg-hover hover:text-fg active:bg-surface-3 focus-visible:opacity-100 lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100";
 
   async function handleCopy() {
     await copy(text);
@@ -176,7 +176,7 @@ export function BotMessage({ message, lang, t, onChoice, onAction, onRegenerate,
 
   return (
     <li className="group flex animate-msg-in gap-3.5">
-      <Logo size={28} />
+      <Logo size={28} className="mt-0.5" />
       <div className="min-w-0 flex-1 pt-0.5">
         <span className="sr-only">{t.bot}: </span>
         {message.stopped ? (
@@ -205,7 +205,7 @@ export function BotMessage({ message, lang, t, onChoice, onAction, onRegenerate,
           />
         )}
         {seed?.notice && (
-          <aside className="mt-2 rounded-card border border-line bg-subtle px-4 py-3 text-item" lang={message.replyLang}>
+          <aside className="mt-3 rounded-card border border-warning/40 bg-warning-soft px-4 py-3 text-item" lang={message.replyLang}>
             <p className="font-medium">{seed.notice.title}</p>
             <p className="mt-1 text-muted">{seed.notice.text}</p>
           </aside>
@@ -231,7 +231,7 @@ export function BotMessage({ message, lang, t, onChoice, onAction, onRegenerate,
                 key={chip.id}
                 type="button"
                 onClick={() => storeActions.openGuides(chip.id)}
-                className="inline-flex h-6 items-center rounded-full border border-line bg-surface px-2.5 text-caption font-medium text-muted transition-colors hover:border-accent/50 hover:text-accent"
+                className="inline-flex h-6 items-center rounded-full border border-line bg-surface-2 px-2.5 text-caption font-medium text-muted transition-colors hover:border-accent/50 hover:text-accent active:bg-surface-3"
               >
                 {chip.label}
               </button>
@@ -319,7 +319,7 @@ const REPLY_LINKS = new Set(["support", "ways"]);
 const SEEDED_ACTIONS = new Set(["continue_check_in"]);
 function ReplyButtons({ actions, lang, onAction, seeded = false }) {
   const pill =
-    "inline-flex h-7 items-center rounded-full border border-line bg-surface px-3 text-caption font-medium text-fg transition-colors hover:border-accent/60 hover:text-accent disabled:cursor-default disabled:opacity-70 disabled:hover:border-line disabled:hover:text-fg";
+    "inline-flex h-8 items-center rounded-full border border-line bg-surface px-3.5 text-label font-medium text-fg transition-colors hover:border-accent/60 hover:bg-accent-soft hover:text-accent active:bg-surface-3 disabled:cursor-default disabled:opacity-70 disabled:hover:border-line disabled:hover:bg-surface disabled:hover:text-fg";
   const l = lang === "bn" ? "bn" : "en";
   return (
     <div className="mt-2 flex flex-wrap gap-1.5">

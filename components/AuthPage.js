@@ -24,6 +24,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Eye, EyeOff, LoaderCircle } from "lucide-react";
 import Logo from "./Logo.js";
+import ThemeToggle from "./ThemeToggle.js";
 import { UI } from "./uiText.js";
 import { actions, useAppState } from "./appStore.js";
 import { personas } from "../data/personas.js";
@@ -166,26 +167,20 @@ export default function AuthPage({ mode }) {
       className="grid min-h-dvh lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]"
     >
       {/* Left panel */}
-      <aside className="bg-accent-gradient relative flex flex-col justify-between overflow-hidden px-6 py-6 text-primary-fg sm:px-10 lg:py-10">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-primary-fg/10 blur-2xl"
-        />
-        <div className="relative flex items-center gap-2.5">
-          <span className="rounded-[10px] bg-primary-fg/15 p-1">
-            <Logo size={32} />
-          </span>
-          <span className="text-heading font-semibold">MindVero</span>
+      <aside className="hero-card relative flex flex-col justify-between overflow-hidden border-b border-line px-6 py-6 text-fg sm:px-10 lg:border-b-0 lg:border-r lg:py-10">
+        {/* Logo lockup: compact on phones and tablets, full (both tagline
+            lines, 28px wordmark) on desktop. Only one is displayed; the
+            wordmark is the page's h1 ("MindVero Companion" for screen readers). */}
+        <div className="relative">
+          <Logo variant="compact" size={32} lang={lang} as="h1" srSuffix=" Companion" className="lg:hidden" />
+          <Logo variant="full" size={44} wordmarkSize="md" lang={lang} as="h1" srSuffix=" Companion" className="hidden lg:flex" />
         </div>
-        <div className="relative mt-6 lg:mt-0">
-          <h1 className="text-[calc(24px*var(--fs))] font-semibold leading-tight tracking-[-0.01em] lg:text-[calc(28px*var(--fs))]">
-            MindVero Companion
-          </h1>
-          <p className="mt-3 max-w-[420px] text-body text-primary-fg/90">
+        <div className="relative mt-4 lg:mt-0">
+          <p className="max-w-[420px] text-body text-muted">
             {a.purpose}
           </p>
         </div>
-        <p className="relative mt-6 hidden text-caption text-primary-fg/80 lg:block">
+        <p className="relative mt-6 hidden text-caption text-muted lg:block">
           {a.fictionalNote}
         </p>
       </aside>
@@ -201,7 +196,8 @@ export default function AuthPage({ mode }) {
               "radial-gradient(closest-side, var(--glow-1), var(--glow-2) 55%, transparent 100%)",
           }}
         />
-        <div className="relative flex justify-end">
+        <div className="relative flex items-center justify-end gap-2">
+          <ThemeToggle className="h-8 w-8" />
           <LangToggle lang={lang} />
         </div>
         <div className="relative mx-auto flex w-full max-w-[440px] flex-1 flex-col justify-center py-8">

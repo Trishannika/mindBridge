@@ -25,6 +25,7 @@ import { EMPTY_SESSION, loadSession, saveSession } from "../lib/sessionState.js"
 import { chatsKeyFor, isChatsKey, migrateLegacyDemoKey } from "../lib/chatKeys.js";
 import { DEMO_SEED_VERSION, firstSeedChatId, mergeSeeds, needsReseed, seedVersionKey } from "../lib/personaDemos.js";
 import { DEFAULT_NUDGE_PREFS, NUDGE_PREFS_KEY, normalizeNudgePrefs } from "../lib/nudgePrefs.js";
+import { DEFAULT_THEME, resolveTheme, themePrefFrom } from "../lib/theme.js";
 
 export const UI_KEYS = {
   chats: "mindbridge.chats", // legacy (before accounts); only removed by "Clear chats on this device"
@@ -48,8 +49,8 @@ const SERVER_STATE = Object.freeze({
   hydrated: false,
   lang: "en",
   langPref: "manual", // "auto" | "manual"
-  theme: "light",
-  themePref: "system", // "light" | "dark" | "system"
+  theme: DEFAULT_THEME, // dark by default (lib/theme.js)
+  themePref: DEFAULT_THEME, // "dark" | "light" | "system"
   sidebarCollapsed: false, // desktop only, in memory (not stored)
   temporaryMode: false, // in memory: new chats are not saved to localStorage
   textSize: "medium",
@@ -111,11 +112,11 @@ function browserLang() {
   }
 }
 
-function systemTheme() {
+function systemPrefersDark() {
   try {
-    return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    return window.matchMedia("(prefers-color-scheme: dark)").matches;
   } catch {
-    return "light";
+    return true;
   }
 }
 
@@ -155,14 +156,13 @@ function init() {
   const chats = [];
   const langPref = loadJSON(UI_KEYS.langPref, "manual") === "auto" ? "auto" : "manual";
   const lang = langPref === "auto" ? browserLang() : loadJSON(KEYS.lang, "en");
-  // Same key as before: "light" | "dark", or null/missing = follow the system.
-  const storedTheme = loadJSON(UI_KEYS.theme, null);
-  const themePref = storedTheme === "light" || storedTheme === "dark" ? storedTheme : "system";
+  // Same key as before: "dark" | "light" | "system"; nothing stored = dark.
+  const themePref = themePrefFrom(loadJSON(UI_KEYS.theme, null));
   return {
     hydrated: true,
     lang: lang === "bn" ? "bn" : "en",
     langPref,
-    theme: themePref === "system" ? systemTheme() : themePref,
+    theme: resolveTheme(themePref, systemPrefersDark()),
     themePref,
     sidebarCollapsed: false,
     temporaryMode: false,
@@ -272,15 +272,15 @@ export const actions = {
   /** Settings > Nudges: name is breakReminders | tryItFirst | privacyWarnings. */
   setNudgePref: (name, on) =>
     setState({ nudgePrefs: normalizeNudgePrefs({ ...getState().nudgePrefs, [name]: Boolean(on) }) }),
-  /** pref: "light" | "dark" | "system" (stored as null, as before). */
+  /** pref: "dark" | "light" | "system" (saved as given; unknown = dark). */
   setThemePref: (pref) => {
-    const themePref = pref === "light" || pref === "dark" ? pref : "system";
-    saveJSON(UI_KEYS.theme, themePref === "system" ? null : themePref);
-    setState({ themePref, theme: themePref === "system" ? systemTheme() : themePref });
+    const themePref = themePrefFrom(pref);
+    saveJSON(UI_KEYS.theme, themePref);
+    setState({ themePref, theme: resolveTheme(themePref, systemPrefersDark()) });
   },
   /** Called when the OS theme changes while the preference is "system". */
   syncSystemTheme: () => {
-    if (getState().themePref === "system") setState({ theme: systemTheme() });
+    if (getState().themePref === "system") setState({ theme: resolveTheme("system", systemPrefersDark()) });
   },
   toggleSidebarCollapsed: () => setState({ sidebarCollapsed: !getState().sidebarCollapsed }),
   setDebugField: (field, value) => setState({ [field]: value }),

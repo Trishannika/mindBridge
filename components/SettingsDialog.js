@@ -70,7 +70,7 @@ const button = {
   danger:
     "inline-flex h-9 items-center justify-center whitespace-nowrap rounded-control border border-danger-line bg-surface px-3.5 text-item font-medium text-danger transition-colors duration-150 hover:bg-danger-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50",
   dangerFill:
-    "inline-flex h-9 items-center rounded-control bg-danger-fill px-4 text-item font-medium text-white transition-colors hover:bg-danger-fill-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+    "inline-flex h-9 items-center rounded-control bg-danger-fill px-4 text-item font-medium text-danger-contrast transition-colors hover:bg-danger-fill-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
 };
 
 /** One setting: label and optional helper on the left, the control on the right. */
@@ -338,7 +338,7 @@ export default function SettingsDialog({ onClose, onNavigate, returnFocusRef }) 
               id={rid}
               value={s.themePref}
               onChange={(v) => (actions.setThemePref(v), saved())}
-              options={["system", "light", "dark"].map((v) => ({ value: v, label: d.options.theme[v] }))}
+              options={["dark", "light", "system"].map((v) => ({ value: v, label: d.options.theme[v] }))}
             />
           </Row>
         );

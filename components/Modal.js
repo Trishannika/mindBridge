@@ -50,13 +50,13 @@ export default function Modal({ title, children, actions, onClose, wide = false 
   }, []);
 
   return (
-    <div className="fixed inset-0 z-[70] flex items-center justify-center bg-overlay p-4">
+    <div className="fixed inset-0 z-[70] flex animate-fade-in items-center justify-center bg-overlay p-4">
       <div
         ref={ref}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className={`w-full ${wide ? "max-w-[560px]" : "max-w-[440px]"} rounded-card border border-line bg-surface p-6 text-fg shadow-lg`}
+        className={`w-full ${wide ? "max-w-[560px]" : "max-w-[440px]"} animate-dialog-in rounded-[var(--radius-lg)] border border-line bg-surface p-6 text-fg shadow-lg`}
       >
         <h2 id={titleId} className="text-heading font-semibold">
           {title}
@@ -70,7 +70,7 @@ export default function Modal({ title, children, actions, onClose, wide = false 
 
 export const modalButton = {
   primary:
-    "inline-flex h-9 items-center rounded-control bg-primary px-4 text-item font-medium text-primary-fg transition-colors hover:bg-primary-hover",
+    "inline-flex h-9 items-center rounded-control bg-primary px-4 text-item font-medium text-primary-fg transition-colors hover:bg-primary-hover active:bg-primary-hover",
   secondary:
-    "inline-flex h-9 items-center rounded-control border border-line bg-surface px-4 text-item font-medium transition-colors hover:bg-subtle",
+    "inline-flex h-9 items-center rounded-control border border-line bg-surface px-4 text-item font-medium transition-colors hover:bg-hover active:bg-surface-3",
 };

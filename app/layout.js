@@ -1,5 +1,7 @@
-import { Hind_Siliguri, Inter } from "next/font/google";
+import { Hind_Siliguri, Inter, Sora } from "next/font/google";
 import AppShell from "../components/AppShell.js";
+import { BOOT_SCRIPT } from "../lib/theme.js";
+import { brandText } from "../data/brandText.js";
 import "./globals.css";
 
 const inter = Inter({
@@ -16,23 +18,34 @@ const bengali = Hind_Siliguri({
   display: "swap",
 });
 
+// Sora: ONLY the "MindVero" wordmark and logo lockup (--font-wordmark).
+const sora = Sora({
+  subsets: ["latin"],
+  weight: ["300", "400", "700"],
+  variable: "--font-sora",
+  display: "swap",
+});
+
 export const metadata = {
-  title: "MindVero Companion",
+  title: brandText.pageTitle,
   description: "MindVero Companion: a study helper with gentle, rule-based nudges. Not a medical or counselling service.",
 };
 
-// Sets the saved theme, language and text size before first paint (no flash).
-const bootScript = `try{var d=document.documentElement,t=JSON.parse(localStorage.getItem("mindbridge.theme"));if(t==="dark"||(!t&&matchMedia("(prefers-color-scheme: dark)").matches))d.classList.add("dark");if(JSON.parse(localStorage.getItem("mindbridge.lang"))==="bn")d.lang="bn";var z={small:"0.9",large:"1.15"}[JSON.parse(localStorage.getItem("mindbridge.textSize"))];if(z)d.style.setProperty("--ui-scale",z)}catch(e){}`;
+// The inline boot script (lib/theme.js) sets the saved theme (dark by
+// default), language and text size before first paint (no flash). The html
+// element also starts as data-theme="dark", so even without JavaScript the
+// first paint is dark.
 
 export default function RootLayout({ children }) {
   return (
     <html
       lang="en"
+      data-theme="dark"
       suppressHydrationWarning
-      className={`${inter.variable} ${bengali.variable} antialiased`}
+      className={`${inter.variable} ${bengali.variable} ${sora.variable} antialiased`}
     >
       <head>
-        <script dangerouslySetInnerHTML={{ __html: bootScript }} />
+        <script dangerouslySetInnerHTML={{ __html: BOOT_SCRIPT }} />
       </head>
       <body>
         <AppShell>{children}</AppShell>

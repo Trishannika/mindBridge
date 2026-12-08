@@ -61,7 +61,7 @@ function AccountBox({ account, lang, t }) {
   if (account === null) {
     return (
       <Link href="/login" className={`${itemBase} text-fg/90 hover:bg-hover`}>
-        <LogIn className="h-4 w-4 shrink-0 text-muted" strokeWidth={1.75} aria-hidden />
+        <LogIn className={`${icon} text-muted`} strokeWidth={1.75} aria-hidden />
         {t.account.login}
       </Link>
     );
@@ -84,7 +84,7 @@ function AccountBox({ account, lang, t }) {
           href="/login"
           className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-control px-2 text-label font-medium text-muted transition-colors hover:bg-hover hover:text-fg"
         >
-          <Repeat className="h-4 w-4" strokeWidth={1.75} aria-hidden />
+          <Repeat className={icon} strokeWidth={1.75} aria-hidden />
           {t.account.switchPersona}
         </Link>
       )}
@@ -93,7 +93,7 @@ function AccountBox({ account, lang, t }) {
         onClick={logout}
         className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-control px-2 text-label font-medium text-muted transition-colors hover:bg-hover hover:text-fg"
       >
-        <LogOut className="h-4 w-4" strokeWidth={1.75} aria-hidden />
+        <LogOut className={icon} strokeWidth={1.75} aria-hidden />
         {t.account.logout}
       </button>
     </div>
@@ -107,13 +107,20 @@ const NAV = [
 ];
 
 const itemBase =
-  "relative flex h-9 w-full items-center gap-2.5 rounded-control px-2.5 text-item transition-colors";
+  "relative flex h-9 w-full items-center gap-2.5 rounded-control px-2.5 text-item transition-colors active:bg-surface-3";
+
+// Selected row: teal-soft background with a teal indicator on the left.
+const itemActive = "bg-accent-soft font-medium text-fg";
+const itemIdle = "text-fg/90 hover:bg-hover";
+const indicator = "absolute inset-y-2 left-0 w-[3px] rounded-full bg-accent";
 
 const iconButton =
-  "inline-flex h-8 w-8 items-center justify-center rounded-control text-muted transition-colors hover:bg-hover hover:text-fg";
+  "inline-flex h-9 w-9 items-center justify-center rounded-control text-muted transition-colors hover:bg-hover hover:text-fg active:bg-surface-3";
 
 const rowAction =
-  "inline-flex h-7 w-7 items-center justify-center rounded-control text-muted transition-colors hover:bg-line hover:text-fg focus-visible:opacity-100 lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100";
+  "inline-flex h-7 w-7 items-center justify-center rounded-control text-muted transition-colors hover:bg-surface-3 hover:text-fg focus-visible:opacity-100 lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100";
+
+const icon = "h-[18px] w-[18px] shrink-0";
 
 /** "..." menu of one chat. Fixed position, so the scrolling list never clips it. */
 function ChatMenu({ title, pinned, t, onRename, onPin, onExport, onDelete }) {
@@ -161,7 +168,7 @@ function ChatMenu({ title, pinned, t, onRename, onPin, onExport, onDelete }) {
   }, [pos]);
 
   const item =
-    "flex h-8 w-full items-center gap-2.5 rounded-[6px] px-2.5 text-left text-item text-fg transition-colors hover:bg-subtle focus:bg-subtle focus:outline-none";
+    "flex h-9 w-full items-center gap-2.5 rounded-control px-2.5 text-left text-item text-fg transition-colors hover:bg-hover focus:bg-hover focus:outline-none active:bg-surface-3";
   const run = (fn) => () => {
     close(false);
     fn();
@@ -178,7 +185,7 @@ function ChatMenu({ title, pinned, t, onRename, onPin, onExport, onDelete }) {
         aria-expanded={pos !== null}
         className={`${rowAction} ${pos ? "lg:opacity-100" : ""}`}
       >
-        <Ellipsis className="h-4 w-4" aria-hidden />
+        <Ellipsis className="h-[18px] w-[18px]" aria-hidden />
       </button>
       {pos && (
         <div
@@ -186,22 +193,22 @@ function ChatMenu({ title, pinned, t, onRename, onPin, onExport, onDelete }) {
           role="menu"
           aria-label={t.chatOptions(title)}
           style={{ top: pos.top, left: pos.left }}
-          className="fixed z-50 w-[200px] rounded-card border border-line bg-surface p-1 shadow-md"
+          className="fixed z-50 w-[200px] animate-pop-in rounded-card border border-line bg-surface p-1 shadow-md"
         >
           <button type="button" role="menuitem" className={item} onClick={run(onRename)}>
-            <Pencil className="h-4 w-4 text-muted" strokeWidth={1.75} aria-hidden />
+            <Pencil className="h-[18px] w-[18px] text-muted" strokeWidth={1.75} aria-hidden />
             {t.rename}
           </button>
           <button type="button" role="menuitem" className={item} onClick={run(onPin)}>
             {pinned ? (
-              <PinOff className="h-4 w-4 text-muted" strokeWidth={1.75} aria-hidden />
+              <PinOff className="h-[18px] w-[18px] text-muted" strokeWidth={1.75} aria-hidden />
             ) : (
-              <Pin className="h-4 w-4 text-muted" strokeWidth={1.75} aria-hidden />
+              <Pin className="h-[18px] w-[18px] text-muted" strokeWidth={1.75} aria-hidden />
             )}
             {pinned ? t.unpin : t.pin}
           </button>
           <button type="button" role="menuitem" className={item} onClick={run(onExport)}>
-            <Download className="h-4 w-4 text-muted" strokeWidth={1.75} aria-hidden />
+            <Download className="h-[18px] w-[18px] text-muted" strokeWidth={1.75} aria-hidden />
             {t.exportChat}
           </button>
           <div className="my-1 border-t border-line" role="separator" />
@@ -211,7 +218,7 @@ function ChatMenu({ title, pinned, t, onRename, onPin, onExport, onDelete }) {
             className={`${item} text-danger hover:bg-danger-soft focus:bg-danger-soft`}
             onClick={run(onDelete)}
           >
-            <Trash2 className="h-4 w-4" strokeWidth={1.75} aria-hidden />
+            <Trash2 className="h-[18px] w-[18px]" strokeWidth={1.75} aria-hidden />
             {t.deleteChat}
           </button>
         </div>
@@ -275,9 +282,9 @@ export default function Sidebar({ onClose, closeButtonRef }) {
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex h-[52px] shrink-0 items-center justify-between gap-2 pl-4 pr-2">
-        <Link href="/" onClick={onClose} className="flex min-w-0 items-center rounded-control" aria-label={t.appName}>
-          <Logo size={26} withWordmark />
+      <div className="flex h-16 shrink-0 items-center justify-between gap-2 pl-4 pr-2">
+        <Link href="/" onClick={onClose} className="flex shrink-0 items-center rounded-control" aria-label={t.appName}>
+          <Logo variant="compact" size={32} lang={s.lang} />
         </Link>
         {/* Desktop: collapse the sidebar. Mobile: close the drawer. */}
         <button
@@ -287,7 +294,7 @@ export default function Sidebar({ onClose, closeButtonRef }) {
           title={t.toggleSidebar}
           className={`${iconButton} hidden lg:inline-flex`}
         >
-          <PanelLeftClose className="h-4 w-4" aria-hidden />
+          <PanelLeftClose className={icon} strokeWidth={1.75} aria-hidden />
         </button>
         <button
           ref={closeButtonRef}
@@ -296,7 +303,7 @@ export default function Sidebar({ onClose, closeButtonRef }) {
           aria-label={t.closeMenu}
           className={`${iconButton} lg:hidden`}
         >
-          <X className="h-4 w-4" aria-hidden />
+          <X className={icon} strokeWidth={1.75} aria-hidden />
         </button>
       </div>
 
@@ -304,21 +311,21 @@ export default function Sidebar({ onClose, closeButtonRef }) {
         <button
           type="button"
           onClick={handleNewChat}
-          className="flex h-9 w-full items-center gap-2 rounded-control border border-line bg-subtle px-3 text-item font-medium text-fg transition-colors hover:bg-hover"
+          className="flex h-10 w-full items-center gap-2 rounded-control bg-accent-soft px-3 text-item font-medium text-accent transition-colors hover:bg-surface-3 active:bg-surface-3"
         >
-          <Plus className="h-4 w-4 text-muted" strokeWidth={2} aria-hidden />
+          <Plus className={icon} strokeWidth={2} aria-hidden />
           {t.newChat}
         </button>
         {saved.length > 0 && (
           <label className="relative block">
             <span className="sr-only">{t.searchChats}</span>
-            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted" aria-hidden />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden />
             <input
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={t.searchChats}
-              className="h-8 w-full rounded-control border border-line bg-surface pl-8 pr-2 text-label text-fg placeholder:text-muted focus:border-accent focus:outline-none focus:ring-2 focus:ring-ring focus-visible:outline-none"
+              className="h-9 w-full rounded-control border border-line bg-app pl-9 pr-2 text-label text-fg transition-[border-color,box-shadow] placeholder:text-muted hover:border-line-strong focus:border-accent focus:shadow-glow focus:outline-none focus-visible:outline-none"
             />
           </label>
         )}
@@ -329,7 +336,7 @@ export default function Sidebar({ onClose, closeButtonRef }) {
         {q && visible.length === 0 && <p className="px-2.5 py-2 text-label text-muted">{t.noMatches}</p>}
         {groups.map((group) => (
           <section key={group.key} aria-labelledby={`group-${group.key}`} className="mt-4 first:mt-0">
-            <h2 id={`group-${group.key}`} className="px-2.5 pb-1 text-label font-medium tracking-normal text-muted">
+            <h2 id={`group-${group.key}`} className="section-label px-2.5 pb-1">
               {group.key === "pinned" ? t.pinned : t.groups[group.key]}
             </h2>
             <ul className="flex flex-col gap-0.5">
@@ -353,7 +360,7 @@ export default function Sidebar({ onClose, closeButtonRef }) {
                           }
                         }}
                         onBlur={saveRename}
-                        className="h-9 w-full rounded-control border border-accent bg-surface px-2.5 text-item focus:outline-none focus:ring-2 focus:ring-ring focus-visible:outline-none"
+                        className="h-9 w-full rounded-control border border-accent bg-surface px-2.5 text-item shadow-glow focus:outline-none focus-visible:outline-none"
                       />
                     </li>
                   );
@@ -364,15 +371,11 @@ export default function Sidebar({ onClose, closeButtonRef }) {
                       type="button"
                       onClick={() => handleSelect(chat.id)}
                       aria-current={active ? "page" : undefined}
-                      className={`${itemBase} pr-10 text-left lg:pr-2 lg:group-hover:pr-10 lg:group-focus-within:pr-10 ${
-                        active ? "bg-hover font-medium text-fg" : "text-fg/90 hover:bg-hover"
-                      }`}
+                      className={`${itemBase} pr-10 text-left lg:pr-2 lg:group-hover:pr-10 lg:group-focus-within:pr-10 ${active ? itemActive : itemIdle}`}
                     >
-                      {active && (
-                        <span aria-hidden className="absolute inset-y-2 left-0 w-[2px] rounded-full bg-accent-gradient" />
-                      )}
+                      {active && <span aria-hidden className={indicator} />}
                       {chat.demo && (
-                        <span className="shrink-0 rounded-full border border-line px-1.5 text-caption font-medium text-muted">
+                        <span className="shrink-0 rounded-full border border-line px-1.5 text-caption font-medium leading-5 text-muted">
                           {t.account.demoBadge}
                         </span>
                       )}
@@ -413,12 +416,10 @@ export default function Sidebar({ onClose, closeButtonRef }) {
                     href={href}
                     onClick={onClose}
                     aria-current={active ? "page" : undefined}
-                    className={`${itemBase} ${active ? "bg-hover font-medium text-fg" : "text-fg/90 hover:bg-hover"}`}
+                    className={`${itemBase} ${active ? itemActive : itemIdle}`}
                   >
-                    {active && (
-                      <span aria-hidden className="absolute inset-y-2 left-0 w-[2px] rounded-full bg-accent-gradient" />
-                    )}
-                    <Icon className={`h-4 w-4 shrink-0 ${active ? "text-accent" : "text-muted"}`} strokeWidth={1.75} aria-hidden />
+                    {active && <span aria-hidden className={indicator} />}
+                    <Icon className={`${icon} ${active ? "text-accent" : "text-muted"}`} strokeWidth={1.75} aria-hidden />
                     {t.nav[key]}
                   </Link>
                 </li>
@@ -432,9 +433,10 @@ export default function Sidebar({ onClose, closeButtonRef }) {
           onClick={() => setSettingsOpen(true)}
           aria-haspopup="dialog"
           aria-expanded={settingsOpen}
-          className={`${itemBase} mt-0.5 text-fg/90 ${settingsOpen ? "bg-hover" : "hover:bg-hover"}`}
+          className={`${itemBase} mt-0.5 ${settingsOpen ? itemActive : itemIdle}`}
         >
-          <Settings className="h-4 w-4 shrink-0 text-muted" strokeWidth={1.75} aria-hidden />
+          {settingsOpen && <span aria-hidden className={indicator} />}
+          <Settings className={`${icon} ${settingsOpen ? "text-accent" : "text-muted"}`} strokeWidth={1.75} aria-hidden />
           {t.settings}
         </button>
         {settingsOpen && (

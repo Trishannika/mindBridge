@@ -1,8 +1,9 @@
 "use client";
 
 // components/AppShell.js
-// Layout: 260px sidebar (static and collapsible on desktop, slide-in drawer on
-// mobile) + a 52px transparent top bar (border only after scrolling) + the page.
+// Layout: 264px sidebar (static and collapsible on desktop, slide-in drawer on
+// mobile) + a 56px top bar (title, model chip; language toggle, Temporary chat
+// and the red outlined "Urgent help" link to /support) + the page.
 // Also keeps <html> in step with the chosen theme, language and text size,
 // shows the first-visit notice and the toasts, and handles shortcuts:
 // "/" focuses the chat input, Ctrl+Shift+O starts a new chat, Ctrl+K opens
@@ -14,7 +15,9 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { History, LifeBuoy, ListChecks, PanelLeft } from "lucide-react";
+import { History, ListChecks, PanelLeft, TriangleAlert } from "lucide-react";
+import Logo from "./Logo.js";
+import ThemeToggle from "./ThemeToggle.js";
 import GuidelinesPanel from "./GuidelinesPanel.js";
 import { useAppConfig } from "./useAppConfig.js";
 import Modal, { modalButton } from "./Modal.js";
@@ -36,6 +39,29 @@ function subscribeDesktop(callback) {
   return () => mq.removeEventListener("change", callback);
 }
 const isDesktopNow = () => window.matchMedia(DESKTOP).matches;
+
+/** EN / বাংলা segmented toggle (same setting as Settings > Language). */
+function LanguageToggle({ lang, label }) {
+  const option = (value, text) => (
+    <button
+      type="button"
+      onClick={() => actions.setLang(value)}
+      aria-pressed={lang === value}
+      lang={value}
+      className={`inline-flex h-7 min-w-9 items-center justify-center rounded-full px-2 text-label font-medium transition-colors ${
+        lang === value ? "bg-accent-soft text-accent" : "text-muted hover:text-fg"
+      }`}
+    >
+      {text}
+    </button>
+  );
+  return (
+    <div role="group" aria-label={label} className="hidden h-9 shrink-0 items-center gap-0.5 rounded-full border border-line p-0.5 sm:inline-flex">
+      {option("en", "EN")}
+      {option("bn", "বাং")}
+    </div>
+  );
+}
 
 export default function AppShell({ children }) {
   const s = useAppState();
@@ -60,12 +86,14 @@ export default function AppShell({ children }) {
     if (!s.hydrated) return;
     const root = document.documentElement;
     // Smooth theme switch (180ms colour fade), only when the theme really changes.
-    const changing = root.classList.contains("dark") !== (s.theme === "dark");
+    const theme = s.theme === "light" ? "light" : "dark";
+    const changing = root.getAttribute("data-theme") !== theme;
     if (changing && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       root.classList.add("theme-anim");
       window.setTimeout(() => root.classList.remove("theme-anim"), 220);
     }
-    root.classList.toggle("dark", s.theme === "dark");
+    root.setAttribute("data-theme", theme);
+    root.style.colorScheme = theme;
     document.documentElement.lang = s.lang;
     document.documentElement.style.setProperty("--ui-scale", String(TEXT_SCALE[s.textSize] ?? 1));
   }, [s.hydrated, s.theme, s.lang, s.textSize]);
@@ -182,7 +210,7 @@ export default function AppShell({ children }) {
       <aside
         id="sidebar"
         aria-label={t.appName}
-        className={`fixed inset-y-0 left-0 z-40 w-[260px] shrink-0 border-r border-line bg-sidebar transition-[transform,visibility] duration-200 motion-reduce:transition-none lg:static lg:z-auto lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-40 w-[264px] shrink-0 border-r border-line bg-sidebar shadow-lg transition-[translate,visibility] duration-(--dur-slow) ease-(--ease) motion-reduce:transition-none lg:static lg:z-auto lg:translate-x-0 lg:shadow-none ${
           open ? "visible translate-x-0" : "invisible -translate-x-full"
         } ${s.sidebarCollapsed ? "lg:hidden" : "lg:visible"}`}
       >
@@ -191,7 +219,7 @@ export default function AppShell({ children }) {
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header
-          className={`flex h-[52px] shrink-0 items-center gap-2 border-b px-2 transition-colors sm:px-3 ${
+          className={`flex h-14 shrink-0 items-center gap-2 border-b px-2 transition-colors sm:px-4 ${
             scrolled ? "border-line" : "border-transparent"
           }`}
         >
@@ -202,28 +230,34 @@ export default function AppShell({ children }) {
             aria-label={t.toggleSidebar}
             aria-controls="sidebar"
             aria-expanded={sidebarExpanded}
-            className={`inline-flex h-8 w-8 items-center justify-center rounded-control text-muted hover:bg-hover hover:text-fg ${
+            className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-control text-muted transition-colors hover:bg-hover hover:text-fg active:bg-surface-3 ${
               s.sidebarCollapsed ? "" : "lg:hidden"
             }`}
           >
-            <PanelLeft className="h-4 w-4" aria-hidden />
+            <PanelLeft className="h-[18px] w-[18px]" strokeWidth={1.75} aria-hidden />
           </button>
           <div className="flex min-w-0 flex-1 items-center gap-2 pl-1">
             {topChat ? (
               <>
                 {topChat.seed && (
-                  <span className="shrink-0 rounded-full border border-line px-2 text-caption font-medium text-muted">{t.account.demoBadge}</span>
+                  <span className="hidden shrink-0 rounded-full border border-line px-2 text-caption font-medium leading-5 text-muted sm:inline">{t.account.demoBadge}</span>
                 )}
                 <span className="min-w-0 truncate text-item font-medium text-fg" title={topTitle}>
                   {topTitle}
                 </span>
               </>
             ) : (
-              // The sidebar already shows the wordmark when it is open on desktop.
-              <span className={`text-item font-medium text-fg/80 ${s.sidebarCollapsed ? "" : "lg:hidden"}`}>MindVero</span>
+              // The sidebar already shows the logo when it is open on desktop.
+              // Compact lockup; its tagline caption only where there is room.
+              <Logo
+                variant="compact"
+                size={28}
+                lang={s.lang}
+                className={`shrink-0 [&_.tagline-1]:hidden md:[&_.tagline-1]:block max-sm:[&_.wordmark]:hidden ${s.sidebarCollapsed ? "" : "lg:hidden"}`}
+              />
             )}
             {config && (
-              <span className="hidden shrink-0 truncate rounded-full border border-line px-2 py-px text-caption text-muted xl:inline">
+              <span className="hidden shrink-0 truncate rounded-full border border-line px-2 text-caption leading-5 text-muted md:inline">
                 {config.modelLabel}
               </span>
             )}
@@ -234,13 +268,15 @@ export default function AppShell({ children }) {
               onClick={() => actions.openGuides(null)}
               aria-haspopup="dialog"
               title={t.account.guidesButton}
-              className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-control bg-accent-soft px-2.5 text-label font-medium text-accent transition-opacity hover:opacity-80"
+              className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-accent-soft px-3 text-label font-medium text-accent transition-colors hover:bg-surface-3"
             >
-              <ListChecks className="h-4 w-4" strokeWidth={1.75} aria-hidden />
+              <ListChecks className="h-[18px] w-[18px]" strokeWidth={1.75} aria-hidden />
               <span className="hidden xl:inline">{t.account.guidesButton}</span>
               <span className="sr-only xl:hidden">{t.account.guidesButton}</span>
             </button>
           )}
+          <ThemeToggle />
+          <LanguageToggle lang={s.lang} label={t.language} />
           {pathname === "/" && (
             <button
               type="button"
@@ -248,24 +284,25 @@ export default function AppShell({ children }) {
               aria-checked={s.temporaryMode}
               onClick={() => actions.setTemporaryMode(!s.temporaryMode)}
               title={t.temporaryHint}
-              className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-control px-2.5 text-label font-medium transition-colors ${
+              className={`inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3 text-label font-medium transition-colors ${
                 s.temporaryMode ? "bg-accent-soft text-accent" : "text-muted hover:bg-hover hover:text-fg"
               }`}
             >
-              <History className="h-4 w-4" strokeWidth={1.75} aria-hidden />
+              <History className="h-[18px] w-[18px]" strokeWidth={1.75} aria-hidden />
               <span className="hidden xl:inline">{t.temporary}</span>
               <span className="sr-only xl:hidden">{t.temporary}</span>
             </button>
           )}
+          {/* "Urgent help": the one link to /support in the top bar (outlined danger). */}
           {pathname !== "/support" && (
             <Link
               href="/support"
-              title={t.nav.support}
-              className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-control border border-line bg-subtle px-2.5 text-label font-medium text-fg/90 transition-colors hover:bg-hover"
+              title={t.urgentHelp}
+              className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-danger-line px-3 text-label font-medium text-danger transition-colors hover:bg-danger-soft active:bg-danger-soft"
             >
-              <LifeBuoy className="h-4 w-4 text-muted" strokeWidth={1.75} aria-hidden />
-              <span className="hidden xl:inline">{t.nav.support}</span>
-              <span className="sr-only xl:hidden">{t.nav.support}</span>
+              <TriangleAlert className="h-[18px] w-[18px]" strokeWidth={1.75} aria-hidden />
+              <span className="hidden sm:inline">{t.urgentHelp}</span>
+              <span className="sr-only sm:hidden">{t.urgentHelp}</span>
             </Link>
           )}
         </header>

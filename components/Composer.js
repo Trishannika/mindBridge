@@ -1,10 +1,10 @@
 "use client";
 
 // components/Composer.js
-// One rounded container (radius 24px, 1px border, light shadow; the focus ring
-// is on the container only), an auto-growing textarea (min 52px, up to 6
-// lines), a "+" attach menu, and a 32px gradient send button (muted when
-// disabled) that turns into Stop while waiting.
+// A floating rounded card (radius 24px, 1px border, md shadow; the teal focus
+// glow is on the card only), an auto-growing textarea (up to 6 lines), a "+"
+// attach menu, and a teal send button. Attach and send are both 36px; send
+// turns into Stop while waiting.
 // Enter sends, Shift+Enter adds a new line. IME composition (e.g. Bangla
 // keyboards) is respected: Enter while composing does not send.
 //
@@ -187,7 +187,7 @@ export default function Composer({ onSend, onStop, pending, t, lang, config, onC
         }}
         onDragLeave={() => setDragOver(false)}
         onDrop={handleDrop}
-        className="relative rounded-input border border-line bg-surface shadow-input transition-[border-color,box-shadow] focus-within:border-accent/50 focus-within:ring-2 focus-within:ring-ring"
+        className="relative rounded-input border border-line bg-surface shadow-md transition-[border-color,box-shadow] duration-(--dur) hover:border-line-strong focus-within:border-accent focus-within:shadow-glow focus-within:hover:border-accent"
       >
         {(file || image || error) && (
           <div className="flex flex-col gap-2 px-3.5 pt-3">
@@ -212,7 +212,7 @@ export default function Composer({ onSend, onStop, pending, t, lang, config, onC
                   <li className="flex h-10 items-center gap-2 rounded-control border border-line bg-subtle pl-1 pr-1 text-caption">
                     {/* Local object URL of the re-encoded image; next/image does not apply. */}
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={image.thumbUrl} alt={t.image} className="h-8 w-8 rounded-[6px] object-cover" />
+                    <img src={image.thumbUrl} alt={t.image} className="h-8 w-8 rounded-control object-cover" />
                     <span className="text-muted">{formatBytes(image.bytes)}</span>
                     <button
                       type="button"
@@ -241,7 +241,7 @@ export default function Composer({ onSend, onStop, pending, t, lang, config, onC
           </div>
         )}
 
-        <div className="flex min-h-[52px] items-end gap-1.5 p-2.5">
+        <div className="flex min-h-14 items-end gap-2 p-2.5">
           <div ref={menuWrapRef} className="relative shrink-0">
             <button
               ref={plusRef}
@@ -251,7 +251,7 @@ export default function Composer({ onSend, onStop, pending, t, lang, config, onC
               aria-label={t.attach}
               aria-haspopup="menu"
               aria-expanded={menuOpen}
-              className="inline-flex h-8 w-8 items-center justify-center rounded-full text-muted hover:bg-hover hover:text-fg disabled:cursor-not-allowed disabled:opacity-40"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-full text-muted transition-colors hover:bg-hover hover:text-fg active:bg-surface-3 disabled:cursor-not-allowed disabled:opacity-40"
             >
               <Plus className="h-[18px] w-[18px]" strokeWidth={1.75} aria-hidden />
             </button>
@@ -259,7 +259,7 @@ export default function Composer({ onSend, onStop, pending, t, lang, config, onC
               <div
                 role="menu"
                 aria-label={t.attach}
-                className="absolute bottom-full left-0 z-40 mb-2 w-72 rounded-card border border-line bg-surface p-1 shadow-md"
+                className="absolute bottom-full left-0 z-40 mb-2 w-72 animate-pop-in rounded-card border border-line bg-surface p-1 shadow-md"
               >
                 <button
                   type="button"
@@ -351,7 +351,7 @@ export default function Composer({ onSend, onStop, pending, t, lang, config, onC
             placeholder={t.placeholder}
             aria-label={t.placeholder}
             aria-describedby={tooLong ? "chat-input-limit" : undefined}
-            className="min-h-6 flex-1 resize-none border-0 bg-transparent py-1 text-body text-fg shadow-none outline-none ring-0 placeholder:text-muted focus:outline-none focus:ring-0 focus-visible:outline-none"
+            className="min-h-6 flex-1 resize-none self-center border-0 bg-transparent py-1.5 text-body text-fg shadow-none outline-none ring-0 placeholder:text-faint focus:outline-none focus:ring-0 focus-visible:outline-none"
           />
 
           {value.length > COUNTER_FROM && (
@@ -368,7 +368,7 @@ export default function Composer({ onSend, onStop, pending, t, lang, config, onC
               onClick={onStop}
               aria-label={t.stop}
               title={t.stop}
-              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-fg text-app hover:opacity-85"
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-fg text-app transition-opacity hover:opacity-85"
             >
               <Square className="h-3 w-3 fill-current" aria-hidden />
             </button>
@@ -377,11 +377,11 @@ export default function Composer({ onSend, onStop, pending, t, lang, config, onC
               type="submit"
               disabled={!canSend}
               aria-label={t.send}
-              className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition-[opacity,background-color] ${
-                canSend ? "bg-accent-gradient text-primary-fg hover:opacity-90" : "cursor-not-allowed bg-subtle text-muted"
+              className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors ${
+                canSend ? "bg-primary text-primary-fg hover:bg-primary-hover" : "cursor-not-allowed bg-surface-3 text-faint"
               }`}
             >
-              <ArrowUp className="h-4 w-4" strokeWidth={2.5} aria-hidden />
+              <ArrowUp className="h-[18px] w-[18px]" strokeWidth={2.25} aria-hidden />
             </button>
           )}
         </div>
