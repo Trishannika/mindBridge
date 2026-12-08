@@ -29,6 +29,11 @@ import { validateLearning, validateStyle } from "../../../lib/responseStyle.js";
 import { clientKey, createRateLimiter } from "../../../lib/rateLimit.js";
 import { sessionFromRequest, unauthorized } from "../../../lib/auth.js";
 
+// Vercel: Gemini has a 15 s budget (lib/gemini.js CHAT_TIMEOUT_MS, retry included),
+// so the function may run up to 30 s (free plan limit: 60 s). Node.js runtime
+// is the default; cacheComponents does not allow a `runtime` export.
+export const maxDuration = 30;
+
 const allow = createRateLimiter({ limit: 20, windowMs: 60 * 1000 });
 const ALLOWED_KEYS = new Set(["messages", "lang", "attachment", "image", "length", "tone", "learningSupport"]);
 // Scripted kinds the server also refuses (content limits: no medicine, no diagnosis).

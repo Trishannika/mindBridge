@@ -16,6 +16,12 @@ import {
 import { clientKey, createRateLimiter } from "../../../../lib/rateLimit.js";
 import { userStore } from "../../../../lib/users.js";
 
+// Vercel: a cold MongoDB connection can take up to ~10 s (5 s server selection,
+// plus one retry with fallback DNS in lib/mongodb.js), so allow 30 s (free plan
+// limit: 60 s). Node.js runtime is the default; cacheComponents does not allow
+// a `runtime` export.
+export const maxDuration = 30;
+
 const allow = createRateLimiter({ limit: 10, windowMs: 60 * 60 * 1000 });
 
 const invalid = () => Response.json({ error: "invalid_credentials" }, { status: 401 });

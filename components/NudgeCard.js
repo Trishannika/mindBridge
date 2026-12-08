@@ -4,15 +4,13 @@
 // Renders one nudge below a bot reply. Texts come only from data/nudgeTexts.js
 // (one of 3 wording variants, chosen in components/ChatView.js and stored with
 // the message), shown with the markdown renderer (bold lead, short list).
-// Choices are saved to localStorage (unchanged). If the user opted in to
-// anonymous statistics (sidebar switch), lib/telemetry.js also sends
-// { sessionId, triggerId, action } for shown / thanks / not_now / why. No chat text.
+// Choices are saved to localStorage only (lib/localStore.js). Nothing about
+// nudges is sent to the server.
 
-import { useEffect, useId, useState } from "react";
+import { useId, useState } from "react";
 import Link from "next/link";
 import { nudgeTexts } from "../data/nudgeTexts.js";
 import { logNudgeEvent } from "../lib/localStore.js";
-import { logNudgeEvent as shareNudgeEvent, logNudgeShownOnce } from "../lib/telemetry.js";
 import { ArrowRight, ChevronDown, ClipboardCheck, Coffee, HandHeart, Lightbulb, LifeBuoy, Phone, ShieldCheck } from "lucide-react";
 import { inlineHelplines } from "../lib/helplines.js";
 import { checkIn } from "../data/scriptedReplies.js";
@@ -38,38 +36,30 @@ const LABELS = {
 };
 
 /**
- * @param {{ messageId?: string, triggerId: string, lang: "en" | "bn", choice?: string, onChoice: (choice: string) => void, text?: string }} props
+ * @param {{ triggerId: string, lang: "en" | "bn", choice?: string, onChoice: (choice: string) => void, text?: string }} props
  *   text: optional reworded wording (from /api/nudge) for the current language.
  *   Without it, the approved text from data/nudgeTexts.js is shown.
  *   crisis: self-harm safety category. 999 and the verified helplines
  *   (lib/helplines.js inlineHelplines) are listed inside the card. Cards whose
  *   entry has `helplines: true` (help_request, ...) list them too.
  *   onAction: called with entry.action (e.g. "check_in") from the extra button.
- *   seeded: a card in a seeded persona demo conversation: no local or shared
- *   statistics are recorded (no telemetry, no network).
+ *   seeded: a card in a seeded persona demo conversation: its choices are not
+ *   recorded, not even in this browser.
  *   variant: wording variant index (lib/fixedReplies.js); default the first one.
  */
-export default function NudgeCard({ messageId, triggerId, lang, choice, onChoice, text, crisis = false, onAction, seeded = false, variant = 0 }) {
+export default function NudgeCard({ triggerId, lang, choice, onChoice, text, crisis = false, onAction, seeded = false, variant = 0 }) {
   const [showWhy, setShowWhy] = useState(choice === "why");
   const whyId = useId();
   const entry = nudgeTexts[triggerId];
   const visible = Boolean(entry) && choice !== "thanks" && choice !== "not_now";
-
-  // Opt-in statistics: count "shown" once per card (no-op unless opted in).
-  // Seeded persona demo cards (lib/personaDemos.js) never log anything.
-  useEffect(() => {
-    if (visible && !seeded) logNudgeShownOnce(messageId, triggerId);
-  }, [visible, messageId, triggerId, seeded]);
 
   if (!visible) return null;
 
   const t = LABELS[lang] ?? LABELS.en;
 
   function choose(value) {
-    if (!seeded) {
-      logNudgeEvent(triggerId, value);
-      shareNudgeEvent(triggerId, value);
-    }
+    // Seeded persona demo cards (lib/personaDemos.js) never log anything.
+    if (!seeded) logNudgeEvent(triggerId, value);
     if (value === "why") setShowWhy(true);
     onChoice(value);
   }

@@ -48,7 +48,6 @@ import { actions, chatTitle, useAppState } from "./appStore.js";
 import { downloadChatMarkdown } from "./exportChat.js";
 import { deleteAccount, logOut } from "./session.js";
 import { personas } from "../data/personas.js";
-import { deleteMyEvents } from "../lib/telemetry.js";
 import { sanitize } from "../lib/sanitizer.js";
 import { seedMessageView } from "../lib/personaDemos.js";
 import { buildChatsExport, chatsExportFileName } from "../lib/exportChats.js";
@@ -144,7 +143,6 @@ export default function SettingsDialog({ onClose, onNavigate, returnFocusRef }) 
   // Phones: "list" (category list) or "detail" (one category). Ignored on wider screens.
   const [screen, setScreen] = useState("list");
   const [confirm, setConfirm] = useState(null); // null | "clearMine" | "clearDevice" | "deleteAccount"
-  const [statsStatus, setStatsStatus] = useState(null); // null | "busy" | "failed" | number
   const [accountError, setAccountError] = useState(false);
   const [busy, setBusy] = useState(false);
   const panelRef = useRef(null);
@@ -205,7 +203,7 @@ export default function SettingsDialog({ onClose, onNavigate, returnFocusRef }) 
   }, [returnFocusRef]);
 
   const kind = s.account?.kind ?? null;
-  const who = { kind, optedIn: s.shareStats };
+  const who = { kind };
   const activeChat = s.chats.find((c) => c.id === s.activeChatId) ?? null;
   const tabId = (c) => `${baseId}-tab-${c}`;
   const panelId = `${baseId}-panel`;
@@ -254,12 +252,6 @@ export default function SettingsDialog({ onClose, onNavigate, returnFocusRef }) 
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
     toast("exported");
-  }
-
-  async function deleteStats() {
-    setStatsStatus("busy");
-    const n = await deleteMyEvents();
-    setStatsStatus(n === null ? "failed" : n);
   }
 
   async function runConfirm() {
@@ -392,18 +384,8 @@ export default function SettingsDialog({ onClose, onNavigate, returnFocusRef }) 
             <AlwaysOn text={d.alwaysOn} />
           </Row>
         );
-      case "shareStats":
-        return (
-          <Row {...common}>
-            <Switch
-              id={rid}
-              checked={s.shareStats}
-              labelledBy={`${rid}-label`}
-              describedBy={`${rid}-hint`}
-              onChange={(on) => (actions.setShareStats(on), setStatsStatus(null), saved())}
-            />
-          </Row>
-        );
+      case "storedData":
+        return <Row {...common} />;
       case "whyNudges":
       case "privacyPage":
       case "aboutPage":
@@ -460,24 +442,6 @@ export default function SettingsDialog({ onClose, onNavigate, returnFocusRef }) 
           <Row {...common}>
             <button type="button" className={button.secondary} onClick={() => (actions.resetDemoChats(), toast("demoReset"))}>
               {d.buttons.resetDemo}
-              <span className="sr-only">: {label}</span>
-            </button>
-          </Row>
-        );
-      case "deleteStats":
-        return (
-          <Row
-            {...common}
-            hint={
-              statsStatus === "failed"
-                ? t.deleteFailed
-                : typeof statsStatus === "number"
-                  ? t.deletedShared(statsStatus)
-                  : hint
-            }
-          >
-            <button type="button" className={button.danger} onClick={deleteStats} disabled={statsStatus === "busy"}>
-              {d.buttons.deleteStats}
               <span className="sr-only">: {label}</span>
             </button>
           </Row>

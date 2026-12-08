@@ -16,6 +16,12 @@ import { clearSessionCookie, publicSession, sessionFromRequest, unauthorized } f
 import { clientKey, createRateLimiter } from "../../../../lib/rateLimit.js";
 import { userStore } from "../../../../lib/users.js";
 
+// Vercel: a cold MongoDB connection can take up to ~10 s (5 s server selection,
+// plus one retry with fallback DNS in lib/mongodb.js), so allow 30 s (free plan
+// limit: 60 s). Node.js runtime is the default; cacheComponents does not allow
+// a `runtime` export.
+export const maxDuration = 30;
+
 const allowDelete = createRateLimiter({ limit: 5, windowMs: 60 * 60 * 1000 });
 
 export async function GET(request) {

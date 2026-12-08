@@ -1,15 +1,13 @@
 "use client";
 
 // app/privacy/page.js
-// Plain-language privacy page (BN + EN), the statistics switch, and
-// "Delete everything": deletes this browser's shared statistics on the server
-// (lib/telemetry.js deleteMyEvents) and clears this app's local data.
+// Plain-language privacy page (BN + EN) and "Delete everything", which clears
+// this app's data in this browser. No nudge or chat data is stored on the
+// server: the database holds only account emails and password hashes.
 
 import { useState } from "react";
-import StatsSwitch from "../../components/StatsSwitch.js";
 import PageContainer, { card } from "../../components/PageContainer.js";
 import { actions, useAppState } from "../../components/appStore.js";
-import { deleteMyEvents, TELEMETRY_KEYS } from "../../lib/telemetry.js";
 
 const TEXT = {
   en: {
@@ -21,23 +19,22 @@ const TEXT = {
         items: [
           "Your chats are saved only in this browser (localStorage).",
           "The counters the rules use (low-mood message count, which nudges were shown and when) are also saved only here.",
-          "Your choices on nudge cards and the statistics switch setting stay here too.",
+          "Your choices on nudge cards and your settings stay here too.",
         ],
       },
       {
         title: "Your account",
         items: [
           "If you create an account, the database stores only your email and a password hash (bcrypt). Never the password itself, no name, no phone number.",
-          "Your chats are not linked to your account and never leave this browser. Nudge statistics are not linked to your account either.",
+          "Your chats are not linked to your account and are never stored on our server.",
           "Demo personas need no account: nothing about you is stored for them.",
         ],
       },
       {
-        title: "What the database stores about nudges (only if the switch is on)",
+        title: "No nudge or chat data is collected",
         items: [
-          "Nothing, unless you turn on \"Share anonymous nudge statistics\". It is off by default.",
-          "If it is on, each nudge event stores four things: a random anonymous id, which nudge (trigger), which button (action), and the time.",
-          "These events are deleted automatically after 90 days.",
+          "The server stores only your email and a password hash, and only if you create an account. Nothing else.",
+          "Which nudges you see and which buttons you press are not sent anywhere. They stay in this browser.",
         ],
       },
       {
@@ -53,19 +50,14 @@ const TEXT = {
         items: ["Chat text, names, IP addresses and browser details are never stored on our server or database. Logging out does not delete chats from this browser; use \"Clear chats on this device\" in Settings."],
       },
     ],
-    statsTitle: "Statistics switch",
     deleteTitle: "Delete everything",
     deleteText:
-      "Deletes your shared statistics from the database and clears this app's data in this browser: chats, counters, settings and the anonymous id. Language and theme stay.",
+      "Clears this app's data in this browser: chats, counters and settings. Language and theme stay. Your account is not deleted; to delete it, use Settings > Account > Delete my account.",
     deleteButton: "Delete everything",
     confirm: "Are you sure? This cannot be undone.",
     yes: "Yes, delete everything",
     cancel: "Cancel",
-    busy: "Deleting…",
-    done: (n) =>
-      `Done. Your data in this browser was deleted, and ${n} shared event${n === 1 ? " was" : "s were"} deleted from the database.`,
-    partial:
-      "Your data in this browser was deleted. The database could not be reached to delete shared statistics (if any). Please try again later; your anonymous id was kept for that.",
+    done: "Done. Your data in this browser was deleted.",
   },
   bn: {
     title: "গোপনীয়তা",
@@ -76,23 +68,22 @@ const TEXT = {
         items: [
           "তোমার চ্যাট শুধু এই ব্রাউজারে (localStorage) সংরক্ষিত থাকে।",
           "নিয়মগুলো যে গণনা ব্যবহার করে (মন খারাপের বার্তার সংখ্যা, কোন নাজ কখন দেখানো হয়েছে) সেগুলোও শুধু এখানেই থাকে।",
-          "নাজ কার্ডে তোমার বেছে নেওয়া বোতাম আর পরিসংখ্যান সুইচের সেটিংও এখানেই থাকে।",
+          "নাজ কার্ডে তোমার বেছে নেওয়া বোতাম আর তোমার সেটিংও এখানেই থাকে।",
         ],
       },
       {
         title: "তোমার অ্যাকাউন্ট",
         items: [
           "অ্যাকাউন্ট খুললে ডেটাবেসে শুধু তোমার ইমেইল আর পাসওয়ার্ডের হ্যাশ (bcrypt) থাকে। পাসওয়ার্ড নিজে কখনো নয়, কোনো নাম বা ফোন নম্বর নয়।",
-          "তোমার চ্যাট অ্যাকাউন্টের সাথে যুক্ত নয় এবং এই ব্রাউজারের বাইরে যায় না। নাজ পরিসংখ্যানও অ্যাকাউন্টের সাথে যুক্ত নয়।",
+          "তোমার চ্যাট অ্যাকাউন্টের সাথে যুক্ত নয় এবং আমাদের সার্ভারে কখনো রাখা হয় না।",
           "ডেমো পারসোনার জন্য কোনো অ্যাকাউন্ট লাগে না: তোমার কোনো তথ্য রাখা হয় না।",
         ],
       },
       {
-        title: "নাজ নিয়ে ডেটাবেসে যা থাকে (শুধু সুইচ চালু থাকলে)",
+        title: "নাজ বা চ্যাটের কোনো তথ্য সংগ্রহ করা হয় না",
         items: [
-          "\"নামহীন নাজ পরিসংখ্যান শেয়ার করো\" চালু না করলে কিছুই না। শুরুতে এটি বন্ধ থাকে।",
-          "চালু থাকলে প্রতিটি নাজ ইভেন্টে চারটি জিনিস থাকে: একটি এলোমেলো নামহীন আইডি, কোন নাজ (ট্রিগার), কোন বোতাম (অ্যাকশন), আর সময়।",
-          "এই ইভেন্টগুলো ৯০ দিন পর নিজে থেকেই মুছে যায়।",
+          "সার্ভারে শুধু তোমার ইমেইল আর পাসওয়ার্ডের হ্যাশ থাকে, তাও কেবল অ্যাকাউন্ট খুললে। এর বাইরে কিছু নয়।",
+          "তুমি কোন নাজ দেখছ আর কোন বোতাম চাপছ, তা কোথাও পাঠানো হয় না। সেগুলো এই ব্রাউজারেই থাকে।",
         ],
       },
       {
@@ -108,39 +99,26 @@ const TEXT = {
         items: ["চ্যাটের লেখা, নাম, আইপি ঠিকানা ও ব্রাউজারের তথ্য আমাদের সার্ভার বা ডেটাবেসে কখনো সংরক্ষণ করা হয় না। লগ আউট করলে এই ব্রাউজার থেকে চ্যাট মুছে যায় না; সেটিংসে \"এই ডিভাইসের চ্যাট মুছে ফেলো\" ব্যবহার করো।"],
       },
     ],
-    statsTitle: "পরিসংখ্যান সুইচ",
     deleteTitle: "সব মুছে ফেলো",
     deleteText:
-      "ডেটাবেস থেকে তোমার শেয়ার করা পরিসংখ্যান মুছে দেয় এবং এই ব্রাউজারে এই অ্যাপের তথ্য মুছে দেয়: চ্যাট, গণনা, সেটিং ও নামহীন আইডি। ভাষা ও থিম থেকে যায়।",
+      "এই ব্রাউজারে এই অ্যাপের তথ্য মুছে দেয়: চ্যাট, গণনা ও সেটিং। ভাষা ও থিম থেকে যায়। তোমার অ্যাকাউন্ট মোছে না; সেটি মুছতে সেটিংস > অ্যাকাউন্ট > আমার অ্যাকাউন্ট মুছে ফেলো ব্যবহার করো।",
     deleteButton: "সব মুছে ফেলো",
     confirm: "তুমি কি নিশ্চিত? এটি আর ফেরানো যাবে না।",
     yes: "হ্যাঁ, সব মুছে ফেলো",
     cancel: "বাতিল",
-    busy: "মুছে ফেলা হচ্ছে…",
-    done: (n) => `সম্পন্ন। এই ব্রাউজারের তথ্য মুছে ফেলা হয়েছে, আর ডেটাবেস থেকে ${n}টি শেয়ার করা ইভেন্ট মুছে ফেলা হয়েছে।`,
-    partial:
-      "এই ব্রাউজারের তথ্য মুছে ফেলা হয়েছে। শেয়ার করা পরিসংখ্যান (যদি থাকে) মুছতে ডেটাবেসে পৌঁছানো যায়নি। পরে আবার চেষ্টা করো; সেজন্য নামহীন আইডিটি রাখা হয়েছে।",
+    done: "সম্পন্ন। এই ব্রাউজারের তথ্য মুছে ফেলা হয়েছে।",
   },
 };
 
 export default function PrivacyPage() {
   const { lang } = useAppState();
   const t = TEXT[lang] ?? TEXT.en;
-  const [stage, setStage] = useState("idle"); // idle | confirm | busy | done | partial
-  const [deletedCount, setDeletedCount] = useState(0);
+  const [stage, setStage] = useState("idle"); // idle | confirm | done
 
-  async function deleteEverything() {
-    setStage("busy");
-    const n = await deleteMyEvents(); // uses the current anonymous id
-    if (n === null) {
-      // Keep the id so the shared events can still be deleted later.
-      actions.forgetEverything([TELEMETRY_KEYS.sessionId]);
-      setStage("partial");
-    } else {
-      actions.forgetEverything();
-      setDeletedCount(n);
-      setStage("done");
-    }
+  /** Local only: nothing about nudges or chats is on the server to delete. */
+  function deleteEverything() {
+    actions.forgetEverything();
+    setStage("done");
   }
 
   return (
@@ -157,16 +135,11 @@ export default function PrivacyPage() {
         </section>
       ))}
 
-      <section aria-labelledby="stats-heading" className={`mt-8 p-4 ${card}`}>
-        <h2 id="stats-heading" className="mb-2 text-body font-semibold">{t.statsTitle}</h2>
-        <StatsSwitch idPrefix="privacy" />
-      </section>
-
-      <section aria-labelledby="delete-heading" className={`mt-4 p-4 ${card}`}>
+      <section aria-labelledby="delete-heading" className={`mt-8 p-4 ${card}`}>
         <h2 id="delete-heading" className="text-body font-semibold">{t.deleteTitle}</h2>
         <p className="mt-1 text-item text-fg">{t.deleteText}</p>
 
-        {(stage === "idle" || stage === "done" || stage === "partial") && (
+        {(stage === "idle" || stage === "done") && (
           <button
             type="button"
             onClick={() => setStage("confirm")}
@@ -199,7 +172,7 @@ export default function PrivacyPage() {
         )}
 
         <p role="status" className="mt-3 text-item text-fg">
-          {stage === "busy" ? t.busy : stage === "done" ? t.done(deletedCount) : stage === "partial" ? t.partial : ""}
+          {stage === "done" ? t.done : ""}
         </p>
       </section>
     </PageContainer>

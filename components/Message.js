@@ -207,7 +207,6 @@ export function BotMessage({ message, lang, t, onChoice, onAction, onRegenerate,
         {message.nudge && !message.nudge.pending && !reveal.revealing && (
           <NudgeCard
             seeded={Boolean(seed)}
-            messageId={message.id}
             triggerId={message.nudge.id}
             choice={message.nudge.choice}
             onChoice={onChoice}

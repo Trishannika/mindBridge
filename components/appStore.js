@@ -21,7 +21,6 @@ import { KEYS, clearLocalData, loadJSON, saveJSON } from "../lib/localStore.js";
 import { DEFAULT_STYLE, normalizeStyle } from "../lib/responseStyle.js";
 import { togglePin } from "../lib/chatTools.js";
 import { sanitize } from "../lib/sanitizer.js";
-import { isOptedIn, setOptIn } from "../lib/telemetry.js";
 import { EMPTY_SESSION, loadSession, saveSession } from "../lib/sessionState.js";
 import { chatsKeyFor, isChatsKey, migrateLegacyDemoKey } from "../lib/chatKeys.js";
 import { DEMO_SEED_VERSION, firstSeedChatId, mergeSeeds, needsReseed, seedVersionKey } from "../lib/personaDemos.js";
@@ -72,7 +71,6 @@ const SERVER_STATE = Object.freeze({
   debug: false,
   fakeHour: "",
   fakeSession: "",
-  shareStats: false,
 });
 
 let state = null;
@@ -194,7 +192,6 @@ function init() {
     debug: new URLSearchParams(window.location.search).get("debug") === "1",
     fakeHour: "",
     fakeSession: "",
-    shareStats: isOptedIn(), // opt-in anonymous statistics, OFF by default
   };
 }
 
@@ -286,10 +283,6 @@ export const actions = {
     if (getState().themePref === "system") setState({ theme: systemTheme() });
   },
   toggleSidebarCollapsed: () => setState({ sidebarCollapsed: !getState().sidebarCollapsed }),
-  setShareStats: (on) => {
-    setOptIn(on);
-    setState({ shareStats: isOptedIn() });
-  },
   setDebugField: (field, value) => setState({ [field]: value }),
   setCounters: (lowMoodCount, nudgeHistory) => setState({ lowMoodCount, nudgeHistory }),
   /** Browser-session counters (G1, G2, G5). Kept in sessionStorage, never logged. */
@@ -302,7 +295,7 @@ export const actions = {
   /**
    * Privacy page "Delete everything": clears all local data except language
    * and theme (plus any key in `alsoKeep`), then reloads the state
-   * (new session start, sharing OFF).
+   * (new session start).
    */
   forgetEverything: (alsoKeep = []) => {
     const account = getState().account;

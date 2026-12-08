@@ -13,7 +13,6 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
-  ChartColumn,
   Download,
   Ellipsis,
   Info,
@@ -44,7 +43,6 @@ import { groupChats } from "./chatGroups.js";
 import { personas } from "../data/personas.js";
 
 // Public demo mode (not a secret, inlined at build time).
-const DEMO_ONLY = process.env.NEXT_PUBLIC_DEMO_ONLY === "true";
 
 
 /** Who is signed in: the email, or "Demo: Trisha". */
@@ -93,7 +91,6 @@ const NAV = [
   { key: "welcome", Icon: Info },
   { key: "support", Icon: LifeBuoy },
   { key: "privacy", Icon: ShieldCheck },
-  { key: "insights", Icon: ChartColumn },
 ];
 
 const itemBase =
@@ -394,7 +391,7 @@ export default function Sidebar({ onClose, closeButtonRef }) {
       <div className="shrink-0 border-t border-line px-2 py-2">
         <nav aria-label={t.pages}>
           <ul className="flex flex-col gap-0.5">
-            {NAV.filter(({ key }) => key !== "insights" || s.account?.kind !== "demo" || DEMO_ONLY).map(({ key, Icon }) => {
+            {NAV.map(({ key, Icon }) => {
               const href = `/${key}`;
               const active = pathname === href;
               return (
