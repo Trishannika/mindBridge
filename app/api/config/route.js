@@ -4,8 +4,10 @@
 
 import { connection } from "next/server";
 import { publicConfig } from "../../../lib/appConfig.js";
+import { logConfigSummaryOnce } from "../../../lib/geminiConfig.js";
 
 export async function GET() {
   await connection();
+  logConfigSummaryOnce(); // once per cold start; no secrets
   return Response.json(publicConfig(), { headers: { "Cache-Control": "no-store" } });
 }

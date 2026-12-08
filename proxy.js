@@ -2,7 +2,7 @@
 // Route protection (Next.js 16: the old `middleware.js` file is now `proxy.js`).
 // Every page except /login, /register, /privacy and /support needs a session
 // (account or demo persona); without one the visitor is sent to /login.
-// /api/chat and /api/nudge answer 401 without a session (the routes check it
+// /api/chat, /api/nudge and /api/gemini-check answer 401 without a session (the routes check it
 // again themselves, because a proxy is only a first, optimistic check).
 // The decision itself is lib/routeGuard.js (tested). Never logs tokens or emails.
 
@@ -23,6 +23,7 @@ export const config = {
   matcher: [
     "/api/chat",
     "/api/nudge",
+    "/api/gemini-check",
     // All pages; not other API routes, Next.js assets or icons.
     "/((?!api|_next/static|_next/image|favicon.ico|icon.svg|sitemap.xml|robots.txt).*)",
   ],

@@ -17,6 +17,7 @@
 
 import {
   callGemini,
+  failureLogLine,
   filterReply,
   geminiConfig,
   lastUserMessageSafety,
@@ -25,16 +26,26 @@ import {
 import { classifyMessage, scriptedKind } from "../../../lib/triggers.js";
 import { validateAttachment, validateImage } from "../../../lib/attachments.js";
 import { imagesAllowed } from "../../../lib/appConfig.js";
-import { validateLearning, validateStyle } from "../../../lib/responseStyle.js";
+import { normalizeStyle, validateLearning } from "../../../lib/responseStyle.js";
+import { logConfigSummaryOnce } from "../../../lib/geminiConfig.js";
 import { clientKey, createRateLimiter } from "../../../lib/rateLimit.js";
 import { sessionFromRequest, unauthorized } from "../../../lib/auth.js";
 
-// Vercel: Gemini has a 15 s budget (lib/gemini.js CHAT_TIMEOUT_MS, retry included),
-// so the function may run up to 30 s (free plan limit: 60 s). Node.js runtime
-// is the default; cacheComponents does not allow a `runtime` export.
-export const maxDuration = 30;
+// Vercel: Gemini has a 40 s budget (GEMINI_TIMEOUT_MS in lib/geminiConfig.js,
+// retries and model fallback included), so the function may run up to 60 s
+// (lib/geminiConfig.js CHAT_MAX_DURATION_S; Next.js needs the literal here).
+// Node.js runtime is the default; cacheComponents does not allow a `runtime`
+// export (not even "nodejs": the build fails), so none is set here.
+// Env values are read per request inside POST (geminiConfig()), never at module load.
+// Failures return { reply: null, fallback: true, reason } with a reason code
+// from lib/gemini.js REASON_CODES only (no message text, no error body).
+// A short answer is returned with reason "short_reply" (the text is unchanged).
+export const maxDuration = 60;
 
-const allow = createRateLimiter({ limit: 20, windowMs: 60 * 1000 });
+// Best effort, per instance (serverless instances do not share memory): a
+// missing counter allows the request, and a request that does not end in a
+// Gemini answer gives its count back (allow.refund).
+const allow = createRateLimiter({ limit: () => geminiConfig().chatRateLimitPerMinute, windowMs: 60 * 1000 });
 const ALLOWED_KEYS = new Set(["messages", "lang", "attachment", "image", "length", "tone", "learningSupport"]);
 // Scripted kinds the server also refuses (content limits: no medicine, no diagnosis).
 const SERVER_SCRIPTED = new Set(["medicine_question", "diagnosis_request"]);
@@ -53,20 +64,31 @@ function safetyOf(messages, attachmentText) {
 
 export async function POST(request) {
   // A session (account or demo persona) is required. Checked here as well as
-  // in proxy.js. The safety checks and quota below are unchanged.
+  // in proxy.js. The safety checks below are unchanged.
   if (!(await sessionFromRequest(request))) return unauthorized();
+  logConfigSummaryOnce(geminiConfig());
   if (geminiConfig().demoOnly) {
     // Gemini is never called here. A blocked message still gets the safety answer.
     const body = await request.json().catch(() => null);
     const input = validateChatBody(body);
     const safety = input.ok ? safetyOf(input.messages, body?.attachment?.text) : null;
     if (safety) return blockedResponse(safety);
-    return Response.json({ reply: null, fallback: true, demoOnly: true });
+    return Response.json({ reply: null, fallback: true, demoOnly: true, reason: "not_enabled" });
   }
-  if (!allow(clientKey(request))) {
-    return Response.json({ reply: null, fallback: true }, { status: 429 });
+  const key = clientKey(request);
+  if (!allow(key)) {
+    return Response.json({ reply: null, fallback: true, reason: "rate_limited" }, { status: 429 });
   }
+  const outcome = { answered: false };
+  try {
+    return await answer(request, outcome);
+  } finally {
+    // Failed, blocked or invalid requests do not use up the limit.
+    if (!outcome.answered) allow.refund(key);
+  }
+}
 
+async function answer(request, outcome) {
   let body;
   try {
     body = await request.json();
@@ -79,8 +101,9 @@ export async function POST(request) {
     return Response.json({ error: "invalid_input" }, { status: 400 });
   }
 
-  const style = validateStyle({ length: body.length, tone: body.tone });
-  if (!style.ok) return Response.json({ error: "invalid_style" }, { status: 400 });
+  // A missing or invalid style becomes the default (Balanced, friendly), so
+  // every request carries a style line. Only preset sentences reach the model.
+  const style = { value: normalizeStyle({ length: body.length, tone: body.tone }) };
   const learning = validateLearning(body.learningSupport);
   if (!learning.ok) return Response.json({ error: "invalid_style" }, { status: 400 });
 
@@ -106,21 +129,28 @@ export async function POST(request) {
   const kind = scriptedKind(lastUser);
   if (kind && SERVER_SCRIPTED.has(kind)) return Response.json({ reply: null, blocked: true, scripted: kind });
 
-  if (!geminiConfig().enabled) {
-    return Response.json({ reply: null, fallback: true });
+  const config = geminiConfig();
+  if (!config.enabled) {
+    console.warn(failureLogLine(config.reason, "none", config.model));
+    return Response.json({ reply: null, fallback: true, reason: config.reason });
   }
 
-  const raw = await callGemini({
+  const { text: raw, reason, model } = await callGemini({
     messages: input.messages,
     attachment,
     image,
     style: style.value,
     learning: learning.value,
   });
-  const reply = filterReply(raw, input.lang);
+  const reply = raw === null ? null : filterReply(raw, input.lang);
   if (reply === null) {
+    // raw === null: Gemini failed (reason from callGemini, already logged).
+    // Otherwise filterReply() dropped the answer (medicine words): "filtered".
+    const why = raw === null ? (reason ?? "other") : "filtered";
+    if (raw !== null) console.warn(failureLogLine(why, "none", model));
     // With an image, a failure is most often the model refusing image input.
-    return Response.json({ reply: null, fallback: true, ...(image ? { imageError: true } : {}) });
+    return Response.json({ reply: null, fallback: true, reason: why, ...(image ? { imageError: true } : {}) });
   }
-  return Response.json({ reply });
+  outcome.answered = true;
+  return Response.json(reason === "short_reply" ? { reply, reason } : { reply });
 }

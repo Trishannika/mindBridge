@@ -7,11 +7,13 @@
 
 import { nudgeTexts } from "../../../data/nudgeTexts.js";
 import { geminiConfig, rewordNudge } from "../../../lib/gemini.js";
+import { logConfigSummaryOnce } from "../../../lib/geminiConfig.js";
 import { clientKey, createRateLimiter } from "../../../lib/rateLimit.js";
 import { sessionFromRequest, unauthorized } from "../../../lib/auth.js";
 
 const KNOWN_TRIGGERS = ["direct_answer", "break", "personal_info", "support"];
-const allow = createRateLimiter({ limit: 20, windowMs: 60 * 1000 });
+// Limit from lib/geminiConfig.js; a failed rewording gives its count back.
+const allow = createRateLimiter({ limit: () => geminiConfig().nudgeRateLimitPerMinute, windowMs: 60 * 1000 });
 
 export async function POST(request) {
   // A session (account or demo persona) is required (also checked in proxy.js).
@@ -31,12 +33,15 @@ export async function POST(request) {
   const approvedText = nudgeTexts[triggerId][lang];
 
   const config = geminiConfig();
-  if (config.demoOnly || !config.enabled || !config.rewordNudges || !allow(clientKey(request))) {
+  logConfigSummaryOnce(config);
+  const key = clientKey(request);
+  if (config.demoOnly || !config.enabled || !config.rewordNudges || !allow(key)) {
     return Response.json({ text: approvedText, reworded: false });
   }
 
   const reworded = await rewordNudge({ approvedText, lang });
   if (reworded === null) {
+    allow.refund(key);
     return Response.json({ text: approvedText, reworded: false });
   }
   return Response.json({ text: reworded, reworded: true });

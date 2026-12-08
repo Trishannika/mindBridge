@@ -190,6 +190,11 @@ export function BotMessage({ message, lang, t, onChoice, onAction, onRegenerate,
           <Markdown text={text} labels={labels} />
         )}
         {message.fallback && <p className="mt-1 text-caption text-muted">{t.fallbackNote}</p>}
+        {message.fallback && typeof message.fallbackReason === "string" && /^[a-z_]{1,32}$/.test(message.fallbackReason) && (
+          <p className="text-caption text-muted">
+            {t.fallbackReason} {message.fallbackReason}
+          </p>
+        )}
         {/* G6 (b): buttons under the fixed distress reply. */}
         {Array.isArray(message.replyActions) && !reveal.revealing && (
           <ReplyButtons

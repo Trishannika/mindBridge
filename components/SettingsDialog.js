@@ -145,6 +145,8 @@ export default function SettingsDialog({ onClose, onNavigate, returnFocusRef }) 
   const [confirm, setConfirm] = useState(null); // null | "clearMine" | "clearDevice" | "deleteAccount"
   const [accountError, setAccountError] = useState(false);
   const [busy, setBusy] = useState(false);
+  // About > "Check Gemini connection": null | { checking: true } | { ok, reason, model }.
+  const [geminiCheck, setGeminiCheck] = useState(null);
   const panelRef = useRef(null);
   const tabRefs = useRef({});
   const confirmRef = useRef(null);
@@ -235,6 +237,32 @@ export default function SettingsDialog({ onClose, onNavigate, returnFocusRef }) 
   function navigate() {
     onClose();
     onNavigate?.();
+  }
+
+  /** One GET /api/gemini-check. Shows only ok / reason code / model name. */
+  async function runGeminiCheck() {
+    setGeminiCheck({ checking: true });
+    try {
+      const res = await fetch("/api/gemini-check", { cache: "no-store" });
+      const data = await res.json().catch(() => null);
+      const reason = typeof data?.reason === "string" && /^[a-z_]{1,32}$/.test(data.reason) ? data.reason : null;
+      const word = (v) => (typeof v === "string" && /^[A-Za-z0-9._\-/]{1,80}$/.test(v) ? v : "");
+      setGeminiCheck({
+        ok: data?.ok === true,
+        reason: reason ?? (res.status === 401 ? "unauthorized" : "other"),
+        model: word(data?.model),
+        // Effective settings, to compare local and production at a glance.
+        settings: [
+          word(data?.styleDefault),
+          Number.isFinite(data?.maxOutputTokens) ? `${data.maxOutputTokens} tokens` : "",
+          word(data?.thinking) ? `thinking ${data.thinking}` : "",
+        ]
+          .filter(Boolean)
+          .join(", "),
+      });
+    } catch {
+      setGeminiCheck({ ok: false, reason: "network", model: "", settings: "" });
+    }
   }
 
   function exportJson() {
@@ -480,6 +508,32 @@ export default function SettingsDialog({ onClose, onNavigate, returnFocusRef }) 
             <span className="text-item tabular-nums text-muted">v{APP_VERSION}</span>
           </Row>
         );
+      case "geminiCheck": {
+        const r = d.geminiCheckResult;
+        const result = !geminiCheck
+          ? null
+          : geminiCheck.checking
+            ? r.checking
+            : `${geminiCheck.ok ? r.ok(geminiCheck.model || "?") : r.failed(geminiCheck.reason)}${
+                geminiCheck.settings ? ` (${geminiCheck.settings})` : ""
+              }`;
+        return (
+          <Row {...common} hint={result ?? hint}>
+            <span className="sr-only" aria-live="polite">
+              {result ?? ""}
+            </span>
+            <button
+              type="button"
+              className={button.secondary}
+              onClick={runGeminiCheck}
+              disabled={Boolean(geminiCheck?.checking)}
+            >
+              {d.buttons.geminiCheck}
+              <span className="sr-only">: {label}</span>
+            </button>
+          </Row>
+        );
+      }
       case "aboutNote":
         return (
           <div className="pt-4">

@@ -82,6 +82,7 @@ export const UI = {
         aboutPage: ["About MindVero", "The study, the guidelines and how nudges work."],
         supportPage: ["Support and helplines", "Verified helplines and the national emergency number 999."],
         aboutNote: ["MindVero is an AI study helper. It is not a counsellor or a medical service.", ""],
+        geminiCheck: ["Check Gemini connection", "Sends one tiny test request (the word \"ping\"). At most 3 checks per hour."],
       },
       options: {
         theme: { system: "System", light: "Light", dark: "Dark" },
@@ -90,7 +91,12 @@ export const UI = {
       },
       alwaysOn: "Always on",
       open: "Open",
-      buttons: { exportJson: "Export", exportMarkdown: "Export", clearMine: "Clear", clearDevice: "Clear", resetDemo: "Reset", deleteStats: "Delete", logout: "Log out", deleteAccount: "Delete" },
+      buttons: { exportJson: "Export", exportMarkdown: "Export", clearMine: "Clear", clearDevice: "Clear", resetDemo: "Reset", deleteStats: "Delete", logout: "Log out", deleteAccount: "Delete", geminiCheck: "Check" },
+      geminiCheckResult: {
+        checking: "Checking…",
+        ok: (model) => `Connected. Model: ${model}`,
+        failed: (reason) => `Not connected. Reason: ${reason}`,
+      },
       cancel: "Cancel",
       confirm: {
         clearMine: ["Clear my chats?", "Delete the chats of this session from this browser? This cannot be undone.", "Clear chats"],
@@ -275,6 +281,7 @@ export const UI = {
     you: "You",
     bot: "Companion",
     fallbackNote: "Gemini did not answer. This is a fixed fallback line.",
+    fallbackReason: "Reason:",
     personaCardTitle: "See how nudges work",
     personaCardText: "Step through fictional student personas in the persona demo.",
     demoOnlyNote: "Public demo: please use the fictional personas on the Demo page.",
@@ -364,6 +371,7 @@ export const UI = {
         aboutPage: ["মাইন্ড ভেরো সম্পর্কে", "গবেষণা, নির্দেশিকা আর নাজ কীভাবে কাজ করে।"],
         supportPage: ["সাহায্য ও হেল্পলাইন", "যাচাই করা হেল্পলাইন আর জাতীয় জরুরি নম্বর ৯৯৯।"],
         aboutNote: ["মাইন্ড ভেরো একটি এআই পড়াশোনা সহায়ক। এটি কোনো কাউন্সেলর বা চিকিৎসা সেবা নয়।", ""],
+        geminiCheck: ["Gemini সংযোগ যাচাই করো", "একটি ছোট পরীক্ষামূলক অনুরোধ (\"ping\" শব্দটি) পাঠায়। ঘণ্টায় সর্বোচ্চ ৩ বার।"],
       },
       options: {
         theme: { system: "সিস্টেম", light: "লাইট", dark: "ডার্ক" },
@@ -372,7 +380,12 @@ export const UI = {
       },
       alwaysOn: "সবসময় চালু",
       open: "খোলো",
-      buttons: { exportJson: "এক্সপোর্ট", exportMarkdown: "এক্সপোর্ট", clearMine: "মুছে ফেলো", clearDevice: "মুছে ফেলো", resetDemo: "ফিরিয়ে আনো", deleteStats: "মুছে ফেলো", logout: "লগ আউট", deleteAccount: "মুছে ফেলো" },
+      buttons: { exportJson: "এক্সপোর্ট", exportMarkdown: "এক্সপোর্ট", clearMine: "মুছে ফেলো", clearDevice: "মুছে ফেলো", resetDemo: "ফিরিয়ে আনো", deleteStats: "মুছে ফেলো", logout: "লগ আউট", deleteAccount: "মুছে ফেলো", geminiCheck: "যাচাই করো" },
+      geminiCheckResult: {
+        checking: "যাচাই হচ্ছে…",
+        ok: (model) => `সংযুক্ত। মডেল: ${model}`,
+        failed: (reason) => `সংযোগ হয়নি। কারণ: ${reason}`,
+      },
       cancel: "বাতিল",
       confirm: {
         clearMine: ["আমার চ্যাট মুছে ফেলবে?", "এই সেশনের চ্যাট এই ব্রাউজার থেকে মুছে ফেলবে? এটি আর ফেরানো যাবে না।", "চ্যাট মুছে ফেলো"],
@@ -557,6 +570,7 @@ export const UI = {
     you: "তুমি",
     bot: "কম্প্যানিয়ন",
     fallbackNote: "Gemini উত্তর দেয়নি। এটি একটি নির্দিষ্ট বিকল্প লাইন।",
+    fallbackReason: "কারণ:",
     personaCardTitle: "নাজ কীভাবে কাজ করে দেখো",
     personaCardText: "পারসোনা ডেমোতে কাল্পনিক শিক্ষার্থী চরিত্রগুলো ধাপে ধাপে দেখো।",
     demoOnlyNote: "পাবলিক ডেমো: অনুগ্রহ করে ডেমো পাতার কাল্পনিক চরিত্রগুলো ব্যবহার করো।",

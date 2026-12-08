@@ -81,15 +81,20 @@ function newId() {
 async function askProvider(forProvider, lang, options) {
   const controller = beginRequest();
   try {
-    const reply = await getReply(forProvider, lang, { ...options, signal: controller.signal });
+    let reason = null;
+    const reply = await getReply(forProvider, lang, {
+      ...options,
+      signal: controller.signal,
+      onFallbackReason: (code) => (reason = code),
+    });
     const fallback = reply === fallbackReply(lang) || reply === imageErrorReply(lang);
-    return { reply, fallback, stopped: false };
+    return { reply, fallback, stopped: false, ...(fallback && reason ? { reason } : {}) };
   } catch (err) {
     if (err?.name === "AbortError") {
       toast("stopped");
       return { reply: "", fallback: false, stopped: true };
     }
-    return { reply: fallbackReply(lang), fallback: true, stopped: false };
+    return { reply: fallbackReply(lang), fallback: true, stopped: false, reason: "other" };
   } finally {
     endRequest(controller);
   }
@@ -198,6 +203,8 @@ async function sendMessage(
     text: result.reply,
     at: Date.now(),
     ...(result.fallback ? { fallback: true } : {}),
+    // Reason code only (for example "quota"), shown under the fallback line.
+    ...(result.fallback && result.reason ? { fallbackReason: result.reason } : {}),
     ...(result.stopped ? { stopped: true } : {}),
     // G6 (b): the distress reply has two buttons (Study plan, Support).
     ...(scripted === "distress" ? { replyActions: ["study_plan", "support"], replyLang: msgLang } : {}),
@@ -250,8 +257,10 @@ async function regenerate(chatId, botId, setPendingChatId) {
         if (m.id !== botId) return m;
         const next = { ...m, text: result.reply, at: Date.now() };
         delete next.fallback;
+        delete next.fallbackReason;
         delete next.stopped;
         if (result.fallback) next.fallback = true;
+        if (result.fallback && result.reason) next.fallbackReason = result.reason;
         if (result.stopped) next.stopped = true;
         return next;
       }),
