@@ -313,7 +313,7 @@ It is entirely your choice.`,
       en: [
         `**If you like, there is an optional check-in.**
 
-It has 5 short questions about the last 7 days, each with three simple choices. There is no score and no result, and your answers stay only in this browser.
+It has 5 short questions about the last 7 days, each with three simple choices. Nothing is rated or interpreted, and your answers stay only in this browser.
 
 You can:
 - start the check-in now
@@ -323,7 +323,7 @@ You can:
 It is completely optional.`,
         `**Would you like to take a short, optional check-in?**
 
-Five quick questions cover the last 7 days, such as sleep and workload. Nothing is scored or interpreted, and the answers are saved only on this device.
+Five quick questions cover the last 7 days, such as sleep and workload. Nothing is rated or interpreted, and the answers stay only in this browser.
 
 Options:
 1. Start it now.
@@ -333,7 +333,7 @@ Options:
 Either way is fine.`,
         `**There is an optional check-in here, if it is useful to you.**
 
-It takes about a minute: 5 questions about the past 7 days with three choices each. You get no score or label, and you can clear your answers whenever you want.
+It takes about a minute: 5 questions about the past 7 days with three choices each. Nothing is rated or interpreted, and you can clear your answers whenever you want.
 
 You can:
 - start the check-in
@@ -345,7 +345,7 @@ Whatever you prefer is fine.`,
       bn: [
         `**চাইলে একটি ঐচ্ছিক চেক-ইন আছে।**
 
-এতে গত ৭ দিন নিয়ে ৫টি ছোট প্রশ্ন আছে, প্রতিটির তিনটি সহজ উত্তর। কোনো স্কোর বা ফলাফল নেই, আর আপনার উত্তর শুধু এই ব্রাউজারেই থাকে।
+এতে গত ৭ দিন নিয়ে ৫টি ছোট প্রশ্ন আছে, প্রতিটির তিনটি সহজ উত্তর। কোনো কিছুর মান যাচাই করা হয় না, আর আপনার উত্তর শুধু এই ব্রাউজারেই থাকে।
 
 আপনি চাইলে:
 - এখনই চেক-ইন শুরু করতে পারেন
@@ -355,7 +355,7 @@ Whatever you prefer is fine.`,
 এটা পুরোপুরি ঐচ্ছিক।`,
         `**ছোট একটি ঐচ্ছিক চেক-ইন করবেন?**
 
-পাঁচটি ছোট প্রশ্নে গত ৭ দিনের কথা জানতে চাওয়া হয়, যেমন ঘুম আর পড়ার চাপ। কোনো কিছুর স্কোর বা ব্যাখ্যা করা হয় না, আর উত্তর শুধু এই ডিভাইসেই সংরক্ষিত থাকে।
+পাঁচটি ছোট প্রশ্নে গত ৭ দিনের কথা জানতে চাওয়া হয়, যেমন ঘুম আর পড়ার চাপ। কোনো কিছুর মান যাচাই বা ব্যাখ্যা করা হয় না, আর উত্তর শুধু এই ব্রাউজারেই থাকে।
 
 বিকল্পগুলো:
 1. এখনই শুরু করা।
@@ -365,7 +365,7 @@ Whatever you prefer is fine.`,
 যেকোনোটিই ঠিক আছে।`,
         `**আপনার কাজে লাগলে, এখানে একটি ঐচ্ছিক চেক-ইন আছে।**
 
-এতে প্রায় এক মিনিট লাগে: গত ৭ দিন নিয়ে ৫টি প্রশ্ন, প্রতিটিতে তিনটি বিকল্প। কোনো স্কোর বা তকমা নেই, আর চাইলে যেকোনো সময় উত্তর মুছে ফেলতে পারেন।
+এতে প্রায় এক মিনিট লাগে: গত ৭ দিন নিয়ে ৫টি প্রশ্ন, প্রতিটিতে তিনটি বিকল্প। কোনো কিছুর মান যাচাই করা হয় না, আর চাইলে যেকোনো সময় উত্তর মুছে ফেলতে পারেন।
 
 আপনি চাইলে:
 - চেক-ইন শুরু করতে পারেন

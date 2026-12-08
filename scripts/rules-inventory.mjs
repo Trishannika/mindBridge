@@ -66,7 +66,7 @@ console.log(
 // ---------- guideline coverage (G1 to G12) ----------
 
 const GUIDELINES = [
-  ["G1", "Optional check-in: card after the first distress message (once per session), Check-in in the + menu and on the start screen; 5 questions, no score, answers only in this browser", "nudge, scripted reply", /\bG1\b|check-in|check_in/i],
+  ["G1", "Optional check-in: card after the first distress message (once per session), Check-in in the + menu and on the start screen; 5 questions, nothing rated, closing message chosen by a wording rule (not an assessment), answers deleted after it unless kept on this device", "nudge, scripted reply", /\bG1\b|check-in|check_in/i],
   ["G2", "direct_answer_repeat: 3+ direct-answer requests in one browser session (sessionStorage, not logged)", "nudge", /\bG2\b|direct-answer requests|repeat nudge|session counters/i],
   ["G3", "personal_info nudge; names, numbers and IDs masked before Gemini", "nudge, filter", /\bG3\b|personal.info|sanitize|masks/i],
   ["G4", "help_request: fixed reply + Support card with 999 and verified helplines inline; low-mood Support card; self-harm Support card", "scripted reply, nudge", /\bG4\b|help_request|helpline|support:/i],

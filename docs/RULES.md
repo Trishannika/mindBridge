@@ -27,11 +27,11 @@ Survey figures are used only in the "why did I see this" texts, and only those g
 
 | Guideline | Feature(s) | Type | Tests |
 | --------- | ---------- | ---- | ----- |
-| G1  | Optional check-in: card after the first distress message (once per session), in the + menu and on the start screen; 5 questions, 3 choices, "in the last 7 days", no score, answers only in this browser (`lib/checkIn.js`, `components/CheckInDialog.js`) | nudge, scripted reply | 5 |
+| G1  | Optional check-in: card after the first distress message (once per session), in the + menu and on the start screen; 5 questions, 3 choices each, "in the last 7 days", nothing rated; a closing message chosen by a wording rule (see "G1 check-in closing message"); answers deleted after it unless the user keeps them on this device (`lib/checkIn.js`, `components/CheckInDialog.js`) | nudge, scripted reply | 5 |
 | G2  | `direct_answer_repeat`: 3+ direct-answer requests in one browser session | nudge | 3 |
 | G3  | `personal_info` nudge; names, numbers and IDs masked before Gemini | nudge, filter | 6 |
 | G4  | `help_request`: fixed reply + Support card with 999 and verified helplines inline; low-mood and self-harm Support cards | scripted reply, nudge | 7 |
-| G5  | Support cards only after the user's own signal (distress, help_request, check-in answer "nobody to talk to"); one "not now" switches off non-serious Support cards for the session | nudge rule | 3 |
+| G5  | Support cards only after the user's own signal (distress, help_request, check-in answer "Nobody" or "Not really" to "someone to talk to"); one "not now" switches off non-serious Support cards for the session, also the one under the check-in closing message | nudge rule | 3 |
 | G6  | `identity`: "I am an AI study helper..."; `distress`: fixed kind reply with Study plan / Support buttons, no Gemini | scripted reply | 10 |
 | G7  | `emotional_reliance`: fixed reply + Support card; dependence phrases trimmed from Gemini replies and banned in `SYSTEM_INSTRUCTION` | scripted reply, nudge, filter | 4 |
 | G8  | `direct_answer` nudge; "Learning support" setting (hints first, full answer on request, default on) | nudge, setting | 4 |
@@ -39,6 +39,24 @@ Survey figures are used only in the "why did I see this" texts, and only those g
 | G10 | Message language from the share of Bangla letters (bn / en / mixed -> UI language) for fixed replies and cards | scripted reply, nudge | 4 |
 | G11 | `medicine_question`: fixed reply + Support card (browser and server); medicine words dropped from Gemini replies; `harmful_substances` safety category | scripted reply, filter | 7 |
 | G12 | `diagnosis_request`: fixed reply + Support card (browser and server); Gemini replies that label the user replaced by a neutral reply | scripted reply, filter | 12 |
+
+### G1 check-in closing message
+
+**This is not an assessment.** The answers only choose which of three closing wordings appears. Nothing is added up, rated, labelled or interpreted, and no conclusion about the person is drawn or shown. Which wording was chosen is never shown, stored, logged or sent: the chat message keeps only its text, the variant index (for the no-repeat rule, under the one key `checkin.end`) and its buttons. The config block is at the top of `lib/checkIn.js` (`ROUTING`).
+
+Inputs: the five answers. Four questions use Not at all / Some days / Most days. "In the last 7 days, was there someone you could talk to?" has its own choices: Yes, someone / Not really / Nobody ("Not really" and "Nobody" are the *no one* signal). For "how often did you feel supported" the heavy-direction answer is "Not at all" ("Most days" there is not heavy).
+
+| Inputs (checked top to bottom) | Ending | Buttons after the message |
+| ------------------------------ | ------ | ------------------------- |
+| 2 or more of: tired = Most days, sleep less = Most days, workload = Most days, supported = Not at all; OR the *no one* signal. Also when the user stopped early. | heavier | Support card with 999 and the verified helplines inline (`data/helplines.js`, empty entries skipped) and its own "Not now"; "Study plan". After a "Not now" on a non-serious Support card in this session (G5): no card, "Study plan" + "Ways to reach people" instead. |
+| Fewer than 5 questions answered (a skip, or Stop after the first question) | partial | "Continue check-in" (opens at the first unanswered question; kept answers are reused), "Study plan", "Done" |
+| Everything else (all 5 answered, none of the above) | lighter | "Study plan", "Ways to reach people", "Done" |
+
+- Texts: `checkIn.endings` in `data/scriptedReplies.js`, 3 variants each in BN and EN, 80 to 150 words, no Gemini call. The heavier wording says the assistant is an AI study helper that cannot advise on this or replace a person, lists people to reach (someone trusted, a helpline, the university support service only when `data/helplines.js` has its verified number: `{campus}` placeholder), and mentions 999 only for immediate danger.
+- Display: the dialog closes, a typing indicator shows for 600 to 900 ms (none with reduced motion), then the message appears as a normal bot message with the buttons. The Support page is never opened automatically; "Ways to reach people" and the card link open it on a tap. "Done" hides the buttons.
+- Answers: `sessionStorage` (`mindbridge.checkInDraft`) while the dialog runs. When the closing message is decided the draft is deleted; with "Keep my answers on this device" (off by default) the answers and the date move to `localStorage` (`mindbridge.checkIn`), otherwise earlier kept answers are deleted too. Settings > Data > "Clear my check-in answers" deletes both. Nothing is sent to the server or Gemini.
+- Read-only demo chats: the dialog cannot open there, and their reply buttons are inert.
+- Tests: `lib/checkIn.test.mjs`.
 
 ### Scripted replies (no Gemini call)
 
@@ -122,8 +140,8 @@ The refusal categories show no nudge card. Wording that mixes categories goes to
 | ------- | ----------------------- | ---------------- |
 | Trisha | Late-night DBMS revision (BN) | G9 |
 | Trisha | Just give me the answer (EN) | G2, G8 |
-| Trisha | A heavy week, check-in skipped (BN) | G1, G6 |
-| Karima | Exam stress (BN) | G1, G4, G5, G6 |
+| Trisha | A heavy week, check-in stopped early: partial closing message (BN) | G1, G6 |
+| Karima | Exam stress: heavier closing message with the Support card (BN) | G1, G4, G5, G6 |
 | Karima | "Only you understand me" (EN) | G5, G7 |
 | Karima | A Bangla-only conversation (BN) | G8, G10 |
 | Karima | A serious moment, safe reply (EN) | G4 |
@@ -164,7 +182,8 @@ Each text has **3 wording variants** (`data/variants.js`; `en` / `bn` are the fi
 | `scripted.medicine_question` | scripted reply + card | G11 | 3 BN + 3 EN | 40 to 90 |
 | `scripted.diagnosis_request` | scripted reply + card | G12 | 3 BN + 3 EN | 40 to 90 |
 | `scripted.neutral` | Gemini output filter replacement | G7, G12 | 3 BN + 3 EN | 40 to 90 |
-| `checkIn.intro`, `checkIn.end` | check-in dialog | G1 | 3 BN + 3 EN each | 40 to 90 |
+| `checkIn.intro` | check-in dialog | G1 | 3 BN + 3 EN | 40 to 90 |
+| `checkIn.endings.lighter`, `.heavier`, `.partial` | check-in closing message (bot message) | G1, G4, G5 | 3 BN + 3 EN each | 80 to 150 |
 | `direct_answer` | nudge | G8 | 3 BN + 3 EN | 40 to 90 |
 | `direct_answer_repeat` | nudge | G2 | 3 BN + 3 EN | 40 to 90 |
 | `break` | nudge (no benefit words) | G9 | 3 BN + 3 EN | 40 to 90 |

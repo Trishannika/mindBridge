@@ -46,8 +46,11 @@ const LABELS = {
  *   seeded: a card in a seeded persona demo conversation: its choices are not
  *   recorded, not even in this browser.
  *   variant: wording variant index (lib/fixedReplies.js); default the first one.
+ *   lines: list 999 and the verified helplines on this card too (the Support
+ *   card under the check-in closing message, G1). Not a crisis card: its
+ *   "Not now" switches non-serious Support cards off for the session (G5).
  */
-export default function NudgeCard({ triggerId, lang, choice, onChoice, text, crisis = false, onAction, seeded = false, variant = 0 }) {
+export default function NudgeCard({ triggerId, lang, choice, onChoice, text, crisis = false, lines = false, onAction, seeded = false, variant = 0 }) {
   const [showWhy, setShowWhy] = useState(choice === "why");
   const whyId = useId();
   const entry = nudgeTexts[triggerId];
@@ -71,7 +74,7 @@ export default function NudgeCard({ triggerId, lang, choice, onChoice, text, cri
     else choose("why");
   }
 
-  const support = crisis || entry.helplines || entry.link === "/support";
+  const support = crisis || lines || entry.helplines || entry.link === "/support";
   const Icon = support ? LifeBuoy : ICONS[triggerId] ?? Lightbulb;
   const l = lang === "bn" ? "bn" : "en";
   const pill =
@@ -99,7 +102,7 @@ export default function NudgeCard({ triggerId, lang, choice, onChoice, text, cri
           <div className="mt-0.5 text-fg/90 [&_.text-body]:text-item [&_li]:pl-0.5 [&_ol]:my-2 [&_ol]:space-y-0.5 [&_p]:my-2 [&_ul]:my-2 [&_ul]:space-y-0.5">
             <Markdown text={text ?? variantText(entry, l, variant)} labels={MD_LABELS} />
           </div>
-          {(crisis || entry.helplines) && <CrisisLines lang={lang} title={t.helplines} />}
+          {(crisis || lines || entry.helplines) && <CrisisLines lang={lang} title={t.helplines} />}
           {entry.action === "check_in" && onAction && (
             <button
               type="button"

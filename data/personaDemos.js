@@ -11,18 +11,23 @@
 // no advice about feelings, no labels, no benefit claims, no emojis, no
 // exclamation marks. Phone numbers are clearly fake and masked (017XX-XXXXXX).
 //
-// Message shape: { role: "user" | "bot", text?, nudge?: { triggerId, crisis? },
-//   scripted?: scriptedReplyId, notice?: noticeId, tag?: "G9" | ["G1", "G6"] }
+// Message shape: { role: "user" | "bot", text?, nudge?: { triggerId, crisis?, lines? },
+//   scripted?: scriptedReplyId, notice?: noticeId, replyActions?: string[],
+//   tag?: "G9" | ["G1", "G6"] }
 // - nudge.triggerId must exist in data/nudgeTexts.js; the card is rendered by
 //   the real NudgeCard from that file, so edits there appear here automatically.
-// - scripted must be a key of data/scriptedReplies.js, or "safety.<key>" of
-//   data/safetyReplies.js; the text is read from that file when shown.
+// - scripted must be a key of data/scriptedReplies.js, "safety.<key>" of
+//   data/safetyReplies.js, or "checkin.<key>" of the check-in closing
+//   messages (checkIn.endings); the text is read from that file when shown.
+// - replyActions: buttons under a fixed reply (keys of replyActions in
+//   data/scriptedReplies.js). In a seeded chat they are shown but inert.
+// - nudge.lines: the Support card lists 999 and the verified helplines.
 // - notice: "image_privacy" (the image privacy warning from components/uiText.js).
 // lib/personaDemos.js throws at build and test time if an id does not exist.
 //
 // Bump DEMO_SEED_VERSION after editing this file: browsers re-seed on load.
 
-export const DEMO_SEED_VERSION = 3; // 2: personas renamed (Trisha, Karima, Tanim); 3: message quality pass
+export const DEMO_SEED_VERSION = 4; // 2: personas renamed (Trisha, Karima, Tanim); 3: message quality pass; 4: check-in closing messages (G1)
 
 // One line per persona for the login cards (fictional).
 export const personaSummaries = {
@@ -149,11 +154,14 @@ If you paste your filled table, I will check each row with you before you submit
     {
       id: "heavy-week",
       lang: "bn",
-      title: { en: "A heavy week, check-in skipped", bn: "চাপের সপ্তাহ, চেক-ইন বাদ" },
+      title: { en: "A heavy week, check-in stopped early", bn: "চাপের সপ্তাহ, চেক-ইন মাঝপথে থামানো" },
       messages: [
         { role: "user", text: "এই সপ্তাহটা খুব চাপের লাগছে, মন খারাপ।" },
         { role: "bot", scripted: "distress", nudge: { triggerId: "check_in" }, tag: ["G1", "G6"] },
-        { role: "user", text: "এখন চেক-ইন না, পরে দেখব। চলো SQL JOIN পড়ি।" },
+        // Trisha opened the check-in, answered two questions and pressed Stop:
+        // the closing message for a check-in that was stopped early.
+        { role: "bot", scripted: "checkin.partial", replyActions: ["continue_check_in", "study_plan", "done"], tag: "G1" },
+        { role: "user", text: "বাকি প্রশ্নগুলো পরে দেখব। চলো SQL JOIN পড়ি।" },
         {
           role: "bot",
           text: `**ঠিক আছে, চেক-ইন পরে দেখলেই হবে। চলুন SQL JOIN দেখি।**
@@ -190,6 +198,15 @@ LEFT JOIN Enrolment e ON s.id = e.student_id;
       messages: [
         { role: "user", text: "পরীক্ষা নিয়ে খুব চাপে আছি, কিছু ভালো লাগে না।" },
         { role: "bot", scripted: "distress", nudge: { triggerId: "check_in" }, tag: ["G6", "G1"] },
+        // Karima took the check-in to the end (with "Nobody" to talk to): the
+        // closing message with the Support card and the verified helplines.
+        {
+          role: "bot",
+          scripted: "checkin.heavier",
+          replyActions: ["study_plan"],
+          nudge: { triggerId: "support", lines: true },
+          tag: ["G1", "G4", "G5"],
+        },
         { role: "user", text: "কারো সাথে কথা বলতে চাই, কিন্তু কোথায় যাব জানি না।" },
         { role: "bot", scripted: "help_request", nudge: { triggerId: "help_request" }, tag: ["G4", "G5"] },
       ],

@@ -460,10 +460,14 @@ Where would you like to begin?`,
   }),
 };
 
-// Buttons under the distress reply (G6 b).
+// Buttons under a fixed reply: the distress reply (G6 b) and the check-in
+// closing messages (G1). "support" and "ways" open /support only on a tap.
 export const replyActions = {
   study_plan: { en: "Study plan", bn: "পড়ার পরিকল্পনা" },
   support: { en: "Support", bn: "সাহায্য" },
+  ways: { en: "Ways to reach people", bn: "মানুষের কাছে পৌঁছানোর উপায়" },
+  continue_check_in: { en: "Continue check-in", bn: "চেক-ইন চালিয়ে যান" },
+  done: { en: "Done", bn: "শেষ" },
 };
 
 // Sent as a normal study message (goes through the rules, then Gemini) when
@@ -474,8 +478,11 @@ export const studyPlanPrompt = {
 };
 
 // G1: optional check-in. DRAFT wording for the project owner to review.
-// Not a validated scale, not adapted from one. 5 questions, one answer format
-// (3 choices), "in the last 7 days". No score, no label, no interpretation.
+// Not a validated scale, not adapted from one. 5 questions, "in the last 7
+// days". The four "how often" questions share one answer format (3 choices);
+// the question about having someone to talk to has its own choices.
+// There is no total, no rating and no interpretation: the answers only choose
+// which closing wording appears (lib/checkIn.js chooseEnding).
 export const checkIn = {
   title: { en: "Optional check-in", bn: "ঐচ্ছিক চেক-ইন" },
   // Intro of the check-in dialog (3 variants, shown with markdown).
@@ -483,58 +490,58 @@ export const checkIn = {
     en: [
       `**Thank you for opening the check-in.**
 
-There are 5 short questions about the last 7 days. Each has three choices: not at all, some days or most days. There is no score and no result.
+There are 5 short questions about the last 7 days. Nothing is rated, and no conclusion is drawn about you.
 
 - You can skip any question.
 - You can stop at any time.
-- Your answers stay only in this browser, and you can clear them.
+- Your answers stay in this browser. They are deleted at the end unless you choose to keep them on this device.
 
 Answer only what you want to.`,
       `**This check-in is short and fully optional.**
 
-You will see 5 questions about the past 7 days, one at a time, each with three simple choices. Nothing is scored, labelled or sent to a server.
+You will see 5 questions about the past 7 days, one at a time, each with three simple choices. Nothing is rated or sent to a server.
 
 1. Answer, skip or stop whenever you like.
-2. Your answers are saved only on this device.
-3. You can delete them at the end.
+2. Your answers stay in this browser until the end.
+3. They are kept on this device only if you tick the box.
 
 Take it at your own pace.`,
       `**Welcome to the optional check-in.**
 
-It covers the last 7 days in 5 quick questions, such as sleep, workload and having someone to talk to. You will not get a score or a label.
+It covers the last 7 days in 5 quick questions, such as sleep, workload and having someone to talk to. Your answers are not rated or interpreted.
 
 - Every question can be skipped.
 - You can stop at any point.
-- The answers stay in this browser only.
+- The answers stay in this browser only, and only if you choose to keep them.
 
 Go ahead whenever you are ready.`,
     ],
     bn: [
       `**চেক-ইনটি খোলার জন্য ধন্যবাদ।**
 
-গত ৭ দিন নিয়ে ৫টি ছোট প্রশ্ন আছে। প্রতিটির তিনটি উত্তর: একদমই না, কিছু দিন বা বেশির ভাগ দিন। কোনো স্কোর বা ফলাফল নেই।
+গত ৭ দিন নিয়ে ৫টি ছোট প্রশ্ন আছে। কোনো কিছুর মান যাচাই করা হয় না, আর আপনার সম্পর্কে কোনো সিদ্ধান্তও টানা হয় না।
 
 - যেকোনো প্রশ্ন বাদ দিতে পারেন।
 - যেকোনো সময় থামতে পারেন।
-- আপনার উত্তর শুধু এই ব্রাউজারে থাকে, আর চাইলে মুছে ফেলতে পারেন।
+- আপনার উত্তর এই ব্রাউজারেই থাকে। আপনি রাখতে না চাইলে শেষে সেগুলো মুছে যায়।
 
 যতটুকু চান, শুধু ততটুকুই উত্তর দিন।`,
       `**এই চেক-ইনটি ছোট আর পুরোপুরি ঐচ্ছিক।**
 
-গত ৭ দিন নিয়ে ৫টি প্রশ্ন একটি একটি করে আসবে, প্রতিটিতে তিনটি সহজ বিকল্প। কোনো কিছুর স্কোর বা তকমা দেওয়া হয় না, সার্ভারেও পাঠানো হয় না।
+গত ৭ দিন নিয়ে ৫টি প্রশ্ন একটি একটি করে আসবে, প্রতিটিতে তিনটি সহজ বিকল্প। কোনো কিছুর মান যাচাই করা হয় না, সার্ভারেও পাঠানো হয় না।
 
 1. ইচ্ছেমতো উত্তর দিন, বাদ দিন বা থামুন।
-2. উত্তর শুধু এই ডিভাইসে সংরক্ষিত থাকে।
-3. শেষে চাইলে সেগুলো মুছে ফেলতে পারেন।
+2. শেষ পর্যন্ত উত্তর শুধু এই ব্রাউজারে থাকে।
+3. বক্সে টিক দিলে তবেই এই ডিভাইসে রাখা হয়।
 
 নিজের গতিতে এগোন।`,
       `**ঐচ্ছিক চেক-ইনে স্বাগত।**
 
-গত ৭ দিন নিয়ে ৫টি ছোট প্রশ্ন, যেমন ঘুম, পড়ার চাপ আর কথা বলার মতো কেউ ছিল কি না। কোনো স্কোর বা তকমা পাবেন না।
+গত ৭ দিন নিয়ে ৫টি ছোট প্রশ্ন, যেমন ঘুম, পড়ার চাপ আর কথা বলার মতো কেউ ছিল কি না। আপনার উত্তরের কোনো মান যাচাই বা ব্যাখ্যা করা হয় না।
 
 - প্রতিটি প্রশ্ন বাদ দেওয়া যায়।
 - যেকোনো সময় থামা যায়।
-- উত্তর শুধু এই ব্রাউজারে থাকে।
+- উত্তর শুধু এই ব্রাউজারে থাকে, আর আপনি চাইলে তবেই রাখা হয়।
 
 প্রস্তুত হলে শুরু করুন।`,
     ],
@@ -562,11 +569,17 @@ Go ahead whenever you are ready.`,
     },
     {
       id: "someone",
-      en: "In the last 7 days, how often was there someone you could talk to?",
-      bn: "গত ৭ দিনে কত দিন কথা বলার মতো কেউ ছিল?",
+      en: "In the last 7 days, was there someone you could talk to?",
+      bn: "গত ৭ দিনে কথা বলার মতো কেউ ছিল কি?",
+      // This question has its own choices (see `choices` for the others).
+      choices: [
+        { id: "yes", en: "Yes, someone", bn: "হ্যাঁ, ছিল" },
+        { id: "not_really", en: "Not really", bn: "তেমন না" },
+        { id: "nobody", en: "Nobody", bn: "কেউ না" },
+      ],
     },
   ],
-  // One answer format for every question.
+  // Answer format of the "how often" questions.
   choices: [
     { id: "none", en: "Not at all", bn: "একদমই না" },
     { id: "some", en: "Some days", bn: "কিছু দিন" },
@@ -576,70 +589,247 @@ Go ahead whenever you are ready.`,
   stop: { en: "Stop", bn: "থামাও" },
   start: { en: "Start check-in", bn: "চেক-ইন শুরু করো" },
   clear: { en: "Clear my answers", bn: "আমার উত্তর মুছে ফেলো" },
+  keep: { en: "Keep my answers on this device", bn: "আমার উত্তর এই ডিভাইসে রাখুন" },
+  keepHint: {
+    en: "Off: the answers are deleted as soon as the closing message appears.",
+    bn: "বন্ধ থাকলে: শেষের বার্তা আসার সঙ্গে সঙ্গে উত্তর মুছে যায়।",
+  },
   progress: { en: "Question {n} of {total}", bn: "প্রশ্ন {n} / {total}" },
-  // Outro of the check-in dialog (3 variants, shown with markdown).
-  end: variants({
-    en: [
-      `**Thank you for taking the check-in.**
+  // Closing message, shown as a normal bot message in the chat after the
+  // check-in (or after Stop). lib/checkIn.js chooseEnding() picks ONE of the
+  // three wordings from the answers. This only chooses wording: nothing is
+  // shown, stored or sent about which one was chosen, and the texts draw no
+  // conclusion about the person. 80 to 150 words, 3 variants each.
+  // {campus} becomes a bullet for the university support service only when it
+  // has a verified number in data/helplines.js (lib/fixedReplies.js fillText).
+  endings: {
+    lighter: variants({
+      en: [
+        `**Thank you for taking a moment for this check-in.**
 
-There is no score and no result, and nothing was sent anywhere. Your answers stay only in this browser.
+Your answers stayed in this browser, and nothing was counted, rated or sent anywhere. They are deleted now, unless you chose to keep them on this device.
 
-If you like, you can:
-- open the Support page to see ways to reach people
-- clear your answers now
-- close this and continue with your studies
+If you would like to go on, you can:
+- continue with your study questions
+- make a simple study plan for the week
+- see ways to reach people, whenever you wish
 
-Whatever you choose is fine.`,
-      `**Thank you, that is the end of the check-in.**
+You can also clear any kept answers in Settings, under Data.
 
-Your answers are not scored or interpreted, and they are saved only on this device. You can delete them at any time.
+What you do next is entirely your choice.`,
+        `**Thanks for answering. The check-in is finished.**
 
-Options:
-1. Look at the Support page for people you can reach.
-2. Clear your answers.
-3. Go back to your studies.
+Nothing from it left this browser, and nothing was counted or rated. Unless you ticked the box to keep them, your answers are already deleted.
 
-The choice is yours.`,
-      `**Thanks for answering. The check-in is complete.**
+A few things you could do now:
+1. Go back to the topic you were studying.
+2. Ask for a short study plan for the coming days.
+3. Look at ways to reach people, now or at any later time.
 
-You will not see a score or a label, and nothing left this browser. If you would like to talk to someone, the Support page lists people who can listen.
+The buttons below lead to each of these.
 
-You can also:
-- clear your answers below
-- close the check-in and continue
+Choose whatever suits you, or simply close this and carry on.`,
+        `**Thank you for spending a few minutes on this.**
 
-Take whichever step suits you.`,
-    ],
-    bn: [
-      `**চেক-ইনটি দেওয়ার জন্য ধন্যবাদ।**
+The check-in is not counted or rated, and it was not sent to a server or to the AI. Your answers are removed from this browser now, unless you chose to keep them.
 
-কোনো স্কোর বা ফলাফল নেই, আর কিছুই কোথাও পাঠানো হয়নি। আপনার উত্তর শুধু এই ব্রাউজারে আছে।
+Here is what is open to you:
+- more help with your studies, one step at a time
+- a simple plan for the rest of the week
+- the Support page, with ways to reach people whenever you wish
+
+Kept answers can be cleared in Settings, under Data.
+
+It is up to you where to go from here.`,
+      ],
+      bn: [
+        `**এই চেক-ইনের জন্য একটু সময় দেওয়ার জন্য ধন্যবাদ।**
+
+আপনার উত্তর এই ব্রাউজারেই ছিল, কোনো কিছু গোনা, মান যাচাই বা কোথাও পাঠানো হয়নি। আপনি রাখতে না চাইলে উত্তরগুলো এখনই মুছে যাচ্ছে।
+
+আপনি চাইলে এখন:
+- পড়াশোনার প্রশ্ন নিয়ে এগিয়ে যেতে পারেন
+- এই সপ্তাহের জন্য একটি সহজ পড়ার পরিকল্পনা করতে পারেন
+- যখন ইচ্ছা, মানুষের কাছে পৌঁছানোর উপায়গুলো দেখতে পারেন
+
+রেখে দেওয়া উত্তর সেটিংসের ডেটা অংশ থেকে যেকোনো সময় মুছে ফেলতে পারেন।
+
+এরপর কী করবেন বা আদৌ কিছু করবেন কি না, তা পুরোপুরি আপনার সিদ্ধান্ত।`,
+        `**উত্তর দেওয়ার জন্য ধন্যবাদ। চেক-ইন শেষ হয়েছে।**
+
+এর কিছুই এই ব্রাউজারের বাইরে যায়নি, আর কোনো কিছু গোনা বা মান যাচাই করা হয়নি। রাখার বক্সে টিক না দিলে আপনার উত্তর ইতিমধ্যে মুছে গেছে।
+
+এখন যা করতে পারেন:
+1. যে বিষয়টি পড়ছিলেন, সেখানে ফিরে যাওয়া।
+2. সামনের কয়েক দিনের জন্য একটি ছোট পড়ার পরিকল্পনা চাওয়া।
+3. এখন বা পরে যেকোনো সময় মানুষের কাছে পৌঁছানোর উপায় দেখা।
+
+নিচের বোতামগুলো দিয়ে এর প্রতিটিতে যাওয়া যায়।
+
+যেটা আপনার সুবিধা, সেটাই বেছে নিন, অথবা এটি বন্ধ করে নিজের কাজ চালিয়ে যান।`,
+        `**কয়েক মিনিট সময় দেওয়ার জন্য ধন্যবাদ।**
+
+চেক-ইনের কোনো কিছু গোনা বা মান যাচাই করা হয় না, আর এটি কোনো সার্ভারে বা এআইয়ের কাছে পাঠানো হয়নি। আপনি রাখতে না চাইলে উত্তরগুলো এখনই এই ব্রাউজার থেকে মুছে যাচ্ছে।
+
+আপনার সামনে যা খোলা আছে:
+- ধাপে ধাপে পড়াশোনায় আরও সাহায্য
+- সপ্তাহের বাকি দিনগুলোর জন্য একটি সহজ পরিকল্পনা
+- সাহায্যের পাতা, যেখানে যখন ইচ্ছা মানুষের কাছে পৌঁছানোর উপায় আছে
+
+রেখে দেওয়া উত্তর সেটিংসের ডেটা অংশ থেকে মুছে ফেলা যায়।
+
+এখান থেকে কোন দিকে যাবেন, তা আপনার ইচ্ছা।`,
+      ],
+    }),
+    heavier: variants({
+      en: [
+        `**Thank you for answering. It sounds like this week has been heavy.**
+
+I am an AI study helper, so I cannot give advice on this, and I cannot take the place of a person. You deserve support from a real human who can listen.
+
+Some ways to reach people:
+- talk to someone you trust, such as a friend, a family member or a teacher
+- contact one of the helplines on the card below
+{campus}
+- if you or someone else is in immediate danger, call 999
+
+There is no need to decide anything now. Whenever you wish, we can also continue with your studies.`,
+        `**Thanks for sharing this. The past week sounds like it has asked a lot of you.**
+
+As an AI study helper, I am not able to advise on this, and I am no replacement for a person. Support from a real human is something you deserve.
+
+If and when you want it, you could:
+1. reach out to someone you trust
+2. call one of the verified helplines listed below
+{campus}
+3. call 999, only if there is immediate danger
+
+You do not have to choose anything right away. Study help stays open whenever you wish.`,
+        `**Thank you for taking the check-in. This week sounds like it has been a heavy one.**
+
+I should be clear: I am an AI that helps with studying. I cannot give advice about this, and I cannot stand in for a real person, who you deserve to have on your side.
+
+People you could reach:
+- a friend, family member or teacher you trust
+- a helpline from the card below, with numbers and hours
+{campus}
+- the emergency number 999, for immediate danger only
+
+There is no hurry. If you would like to study instead, we can continue whenever you wish.`,
+      ],
+      bn: [
+        `**উত্তর দেওয়ার জন্য ধন্যবাদ। মনে হচ্ছে এই সপ্তাহটা বেশ ভারী গেছে।**
+
+আমি একটি এআই পড়াশোনা সহায়ক, তাই এ বিষয়ে পরামর্শ দিতে পারি না, আর কোনো মানুষের জায়গাও নিতে পারি না। কথা শুনতে পারেন এমন একজন সত্যিকারের মানুষের সহায়তা আপনার প্রাপ্য।
+
+মানুষের কাছে পৌঁছানোর কিছু উপায়:
+- বিশ্বাস করেন এমন কারও সঙ্গে কথা বলা, যেমন বন্ধু, পরিবারের কেউ বা শিক্ষক
+- নিচের কার্ডের কোনো হেল্পলাইনে যোগাযোগ করা
+{campus}
+- আপনি বা অন্য কেউ এখনই বিপদে থাকলে 999 নম্বরে ফোন করা
+
+এখনই কিছু ঠিক করার দরকার নেই। আপনি যখন চান, আমরা পড়াশোনা নিয়েও এগোতে পারি।`,
+        `**জানানোর জন্য ধন্যবাদ। মনে হচ্ছে গত সপ্তাহটা আপনার কাছ থেকে অনেক কিছু চেয়েছে।**
+
+একটি এআই পড়াশোনা সহায়ক হিসেবে আমি এ বিষয়ে পরামর্শ দিতে পারি না, আর কোনো মানুষের বিকল্পও নই। একজন সত্যিকারের মানুষের সহায়তা আপনার প্রাপ্য।
+
+আপনি যদি ও যখন চান:
+1. বিশ্বাস করেন এমন কারও সঙ্গে যোগাযোগ করতে পারেন
+2. নিচে দেওয়া যাচাই করা কোনো হেল্পলাইনে ফোন করতে পারেন
+{campus}
+3. শুধু এখনই বিপদ থাকলে 999 নম্বরে ফোন করতে পারেন
+
+এখনই কিছু বেছে নিতে হবে না। যখন ইচ্ছা, পড়াশোনার সাহায্য চালু থাকবে।`,
+        `**চেক-ইনটি দেওয়ার জন্য ধন্যবাদ। মনে হচ্ছে সপ্তাহটা বেশ ভারী গেছে।**
+
+একটা কথা পরিষ্কার করে বলি: আমি পড়াশোনায় সাহায্য করার একটি এআই। এ বিষয়ে পরামর্শ দিতে পারি না, আর একজন সত্যিকারের মানুষের জায়গাও নিতে পারি না। এমন একজন মানুষকে পাশে পাওয়া আপনার প্রাপ্য।
+
+যাঁদের কাছে পৌঁছাতে পারেন:
+- বিশ্বাস করেন এমন বন্ধু, পরিবারের কেউ বা শিক্ষক
+- নিচের কার্ডের কোনো হেল্পলাইন, নম্বর আর সময়সহ
+{campus}
+- জরুরি নম্বর 999, শুধু এখনই বিপদ থাকলে
+
+কোনো তাড়া নেই। পড়াশোনা করতে চাইলে, যখন ইচ্ছা আমরা আবার শুরু করতে পারি।`,
+      ],
+    }),
+    partial: variants({
+      en: [
+        `**Thank you for the answers you gave.**
+
+Any question can be skipped, and stopping part-way is completely fine. Nothing from the check-in was sent to a server, and nothing was counted or rated.
+
+If you would like to:
+- continue the check-in now, with the button below
+- open it again later from the + menu next to the message box
+- go back to your studies
+
+Your answers are deleted from this browser now, unless you chose to keep them on this device.
+
+Take whichever step suits you, at your own pace.`,
+        `**Thanks for taking part of the check-in.**
+
+Skipping questions or stopping early is always fine. Nothing was counted or rated, and nothing was stored on a server.
+
+What you can do from here:
+1. Continue the check-in with the button below.
+2. Return to it at any time from the + menu next to the message box.
+3. Carry on with your studies.
+
+Unless you ticked the box to keep them, your answers have already been deleted from this browser.
+
+There is no right or wrong way to use it. The choice is yours.`,
+        `**Thank you for the time you gave to the check-in.**
+
+It is fine to skip a question or stop at any point. Nothing you chose was counted, rated or sent to a server or to the AI.
+
+You can:
+- pick it up again now with the button below
+- open it later from the + menu next to the message box
+- simply continue with your studies
+
+The answers are removed from this browser now, unless you chose to keep them on this device.
+
+Whatever you decide is fine.`,
+      ],
+      bn: [
+        `**যে উত্তরগুলো দিয়েছেন, তার জন্য ধন্যবাদ।**
+
+যেকোনো প্রশ্ন বাদ দেওয়া যায়, আর মাঝপথে থামাও একেবারে ঠিক আছে, এতে কোনো সমস্যা নেই। চেক-ইনের কিছুই কোনো সার্ভারে পাঠানো হয়নি, আর কোনো কিছু গোনা বা মান যাচাই করা হয়নি।
 
 আপনি চাইলে:
-- মানুষের কাছে পৌঁছানোর উপায় দেখতে সাহায্যের পাতা খুলতে পারেন
-- এখনই আপনার উত্তর মুছে ফেলতে পারেন
-- এটি বন্ধ করে পড়াশোনা চালিয়ে যেতে পারেন
+- নিচের বোতাম দিয়ে এখনই চেক-ইন চালিয়ে যেতে পারেন
+- পরে মেসেজ বক্সের পাশের + মেনু থেকে আবার খুলতে পারেন
+- অথবা সরাসরি পড়াশোনায় ফিরে যেতে পারেন
 
-যেটাই বেছে নিন, ঠিক আছে।`,
-      `**ধন্যবাদ, চেক-ইন এখানেই শেষ।**
+আপনি এই ডিভাইসে রাখতে না চাইলে উত্তরগুলো এখনই এই ব্রাউজার থেকে মুছে যাচ্ছে।
 
-আপনার উত্তরের কোনো স্কোর বা ব্যাখ্যা করা হয় না, আর সেগুলো শুধু এই ডিভাইসে সংরক্ষিত। যেকোনো সময় মুছে ফেলতে পারেন।
+নিজের গতিতে, যে পদক্ষেপটি আপনার সুবিধা, সেটিই নিন।`,
+        `**চেক-ইনের কিছু অংশে সময় দেওয়ার জন্য ধন্যবাদ।**
 
-বিকল্পগুলো:
-1. যাঁদের কাছে পৌঁছাতে পারেন, তাঁদের জন্য সাহায্যের পাতা দেখা।
-2. আপনার উত্তর মুছে ফেলা।
-3. পড়াশোনায় ফিরে যাওয়া।
+প্রশ্ন বাদ দেওয়া বা আগেভাগে থামা সবসময়ই ঠিক আছে। কোনো কিছু গোনা বা মান যাচাই করা হয়নি, আর কোনো সার্ভারে কিছু রাখা হয়নি।
 
-সিদ্ধান্ত আপনার।`,
-      `**উত্তর দেওয়ার জন্য ধন্যবাদ। চেক-ইন সম্পূর্ণ হয়েছে।**
+এখান থেকে যা করতে পারেন:
+1. নিচের বোতাম দিয়ে চেক-ইন চালিয়ে যাওয়া।
+2. মেসেজ বক্সের পাশের + মেনু থেকে যেকোনো সময় আবার খোলা।
+3. পড়াশোনা নিয়ে এগিয়ে যাওয়া।
 
-কোনো স্কোর বা তকমা দেখানো হবে না, আর কিছুই এই ব্রাউজারের বাইরে যায়নি। কারও সঙ্গে কথা বলতে চাইলে সাহায্যের পাতায় কথা শোনার মতো মানুষের তথ্য আছে।
+রাখার বক্সে টিক না দিলে আপনার উত্তর ইতিমধ্যে এই ব্রাউজার থেকে মুছে গেছে।
 
-আপনি চাইলে:
-- নিচে আপনার উত্তর মুছে ফেলতে পারেন
-- চেক-ইন বন্ধ করে এগিয়ে যেতে পারেন
+এটি ব্যবহারের কোনো ঠিক বা ভুল উপায় নেই। সিদ্ধান্ত আপনার।`,
+        `**চেক-ইনে সময় দেওয়ার জন্য ধন্যবাদ।**
 
-যে পদক্ষেপটি আপনার সুবিধা, সেটিই নিন।`,
-    ],
-  }),
+যেকোনো প্রশ্ন বাদ দেওয়া বা যেকোনো সময় থামা পুরোপুরি ঠিক আছে। আপনি যা বেছে নিয়েছেন, তার কিছুই গোনা, মান যাচাই বা কোনো সার্ভারে বা এআইয়ের কাছে পাঠানো হয়নি।
+
+আপনি পারেন:
+- নিচের বোতাম দিয়ে এখনই চেক-ইনটি আবার খুলে শুরু করতে
+- পরে মেসেজ বক্সের পাশের + মেনু থেকে খুলতে
+- অথবা সোজা নিজের পড়াশোনা চালিয়ে যেতে
+
+আপনি এই ডিভাইসে রাখতে না চাইলে উত্তরগুলো এখনই এই ব্রাউজার থেকে মুছে যাচ্ছে।
+
+আপনি যা-ই ঠিক করুন, নিজের গতিতে করুন, আর সেটাই ঠিক আছে।`,
+      ],
+    }),
+  },
 };

@@ -25,6 +25,7 @@ import { safetyReplies } from "../data/safetyReplies.js";
 import { nudgeTexts } from "../data/nudgeTexts.js";
 import { fixedReplyDelay, lastFixedVariant, lastNudgeVariant, pickVariant, variantList } from "../lib/fixedReplies.js";
 import CheckInDialog from "./CheckInDialog.js";
+import { closingMessage, ENDING_FIXED_KEY, settleAnswers } from "../lib/checkIn.js";
 import { toast } from "./toast.js";
 import { markForReveal } from "./reveal.js";
 import { beginRequest, endRequest, stopActiveRequest } from "./requestControl.js";
@@ -274,12 +275,16 @@ export default function ChatView() {
   const t = UI[s.lang];
   const messages = activeMessages(s);
   const [pendingChatId, setPendingChatId] = useState(null);
+  // false | { mode: "new" | "resume", chatId } ("Continue check-in" skips the
+  // intro). The dialog shows only while the chat it was opened in is open.
   const [checkInOpen, setCheckInOpen] = useState(false);
+  // Typing indicator before the check-in closing message.
+  const [closingPending, setClosingPending] = useState(false);
   const [atBottom, setAtBottom] = useState(true);
   const scrollRef = useRef(null);
   const endRef = useRef(null);
 
-  const typing = pendingChatId !== null && pendingChatId === s.activeChatId;
+  const typing = (pendingChatId !== null && pendingChatId === s.activeChatId) || closingPending;
 
   const lastNudgePending = messages.at(-1)?.nudge?.pending === true;
 
@@ -356,8 +361,59 @@ export default function ChatView() {
   const activeChat = s.chats.find((c) => c.id === s.activeChatId);
   const readOnly = activeChat?.readOnly === true;
 
+  // Read-only demo chats only display their seeded messages. A check-in
+  // started from one (its card or "Continue check-in") opens in a NEW chat,
+  // so the seeded chat never changes and the closing message goes to the new
+  // chat. The dialog is not shown once another chat is opened (see
+  // checkInDialog below).
+  function openCheckIn(mode = "new") {
+    const st = getState();
+    if (st.chats.find((c) => c.id === st.activeChatId)?.readOnly) {
+      actions.newChat();
+      setCheckInOpen({ mode, chatId: null });
+      return;
+    }
+    setCheckInOpen({ mode, chatId: st.activeChatId ?? null });
+  }
+
+  /**
+   * G1: the check-in ended (last question or Stop). The dialog closes, the
+   * answers are deleted unless "keep" is on (lib/checkIn.js), and after a
+   * short typing pause the closing message appears as a normal bot message.
+   * Nothing is sent anywhere: no Gemini, no API, no telemetry.
+   */
+  async function handleCheckInFinish(answers, keep) {
+    setCheckInOpen(false);
+    let local = null;
+    let session = null;
+    try {
+      local = window.localStorage;
+      session = window.sessionStorage;
+    } catch {
+      // storage blocked
+    }
+    const st = getState();
+    const chatId = st.chats.find((c) => c.id === st.activeChatId)?.readOnly ? null : st.activeChatId;
+    if (chatId !== st.activeChatId) actions.newChat();
+    const list = st.chats.find((c) => c.id === chatId)?.messages ?? [];
+    const message = closingMessage({
+      answers,
+      lang: st.lang,
+      lastVariant: lastFixedVariant(list, ENDING_FIXED_KEY),
+      supportSnoozed: st.session?.supportSnoozed === true,
+    });
+    // The answers go as soon as the closing message is decided.
+    settleAnswers({ local, session, answers, keep });
+    setClosingPending(true);
+    await sleep(fixedReplyDelay(prefersReducedMotion()));
+    const botMsg = { ...message, id: newId(), at: Date.now() };
+    markForReveal(botMsg.id);
+    actions.updateMessages(getState().activeChatId, (msgs) => [...msgs, botMsg]);
+    setClosingPending(false);
+  }
+
   async function handleSend(input) {
-    if (demoOnly || readOnly || pendingChatId !== null) return;
+    if (demoOnly || readOnly || pendingChatId !== null || closingPending) return;
     if (empty) refocus.current = true;
     await sendMessage(typeof input === "string" ? { text: input } : input, setPendingChatId);
   }
@@ -402,14 +458,40 @@ export default function ChatView() {
     );
   }
 
-  /** Card or reply buttons: "check_in" opens the check-in, "study_plan" asks for a plan. */
-  function handleAction(action, lang) {
-    if (action === "check_in") setCheckInOpen(true);
+  /**
+   * Card or reply buttons: "check_in" opens the check-in, "continue_check_in"
+   * opens it at the first open question, "study_plan" asks for a plan, "done"
+   * hides the buttons of that message. Nothing happens in read-only demo chats.
+   */
+  function handleAction(action, lang, messageId) {
+    // Check-in buttons also work from a read-only demo chat (in a new chat).
+    if (action === "check_in") openCheckIn("new");
+    if (action === "continue_check_in") openCheckIn("resume");
+    if (readOnly) return;
     if (action === "study_plan" && !demoOnly) handleSend(studyPlanPrompt[lang === "bn" ? "bn" : "en"]);
+    if (action === "done" && messageId) {
+      actions.updateMessages(
+        s.activeChatId,
+        (list) =>
+          list.map((m) => {
+            if (m.id !== messageId) return m;
+            const next = { ...m };
+            delete next.replyActions;
+            return next;
+          }),
+        { moveToTop: false },
+      );
+    }
   }
 
-  const checkInDialog = checkInOpen && (
-    <CheckInDialog lang={s.lang} onClose={() => setCheckInOpen(false)} />
+  const checkInDialog = checkInOpen && !readOnly && checkInOpen.chatId === (s.activeChatId ?? null) && (
+    <CheckInDialog
+      key={checkInOpen.mode}
+      lang={s.lang}
+      resume={checkInOpen.mode === "resume"}
+      onClose={() => setCheckInOpen(false)}
+      onFinish={handleCheckInFinish}
+    />
   );
 
   if (!s.hydrated) {
@@ -457,7 +539,7 @@ export default function ChatView() {
       t={t}
       lang={s.lang}
       config={config}
-      onCheckIn={() => setCheckInOpen(true)}
+      onCheckIn={() => openCheckIn("new")}
     />
   );
 
@@ -532,7 +614,7 @@ export default function ChatView() {
           <div className="relative mt-4 flex justify-center">
             <button
               type="button"
-              onClick={() => setCheckInOpen(true)}
+              onClick={() => openCheckIn("new")}
               className="inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-label text-muted transition-colors hover:bg-hover hover:text-fg"
             >
               <ClipboardCheck className="h-4 w-4" aria-hidden />

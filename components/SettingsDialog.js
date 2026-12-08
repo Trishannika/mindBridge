@@ -50,6 +50,7 @@ import { deleteAccount, logOut } from "./session.js";
 import { personas } from "../data/personas.js";
 import { sanitize } from "../lib/sanitizer.js";
 import { seedMessageView } from "../lib/personaDemos.js";
+import { clearAllAnswers } from "../lib/checkIn.js";
 import { buildChatsExport, chatsExportFileName } from "../lib/exportChats.js";
 import { APP_VERSION, SETTINGS_CATEGORIES, moveCategory, visibleRows } from "../lib/settingsModel.js";
 
@@ -282,6 +283,16 @@ export default function SettingsDialog({ onClose, onNavigate, returnFocusRef }) 
     toast("exported");
   }
 
+  /** G1: deletes kept check-in answers and any unfinished draft (this browser only). */
+  function clearCheckInAnswers() {
+    try {
+      clearAllAnswers(window.localStorage, window.sessionStorage);
+    } catch {
+      // storage blocked: nothing was kept
+    }
+    toast("checkInCleared");
+  }
+
   async function runConfirm() {
     const what = confirm;
     if (what === "clearMine") {
@@ -461,6 +472,15 @@ export default function SettingsDialog({ onClose, onNavigate, returnFocusRef }) 
               onClick={() => setConfirm(id)}
             >
               {d.buttons[id]}
+              <span className="sr-only">: {label}</span>
+            </button>
+          </Row>
+        );
+      case "clearCheckIn":
+        return (
+          <Row {...common}>
+            <button type="button" className={button.secondary} onClick={clearCheckInAnswers}>
+              {d.buttons.clearCheckIn}
               <span className="sr-only">: {label}</span>
             </button>
           </Row>

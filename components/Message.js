@@ -195,12 +195,13 @@ export function BotMessage({ message, lang, t, onChoice, onAction, onRegenerate,
             {t.fallbackReason} {message.fallbackReason}
           </p>
         )}
-        {/* G6 (b): buttons under the fixed distress reply. */}
+        {/* Buttons under a fixed reply: distress (G6 b) and the check-in closing message (G1). */}
         {Array.isArray(message.replyActions) && !reveal.revealing && (
           <ReplyButtons
             actions={message.replyActions}
             lang={message.replyLang ?? lang}
-            onAction={onAction}
+            onAction={(action, l) => onAction?.(action, l, message.id)}
+            seeded={Boolean(seed)}
           />
         )}
         {seed?.notice && (
@@ -218,6 +219,7 @@ export function BotMessage({ message, lang, t, onChoice, onAction, onRegenerate,
             lang={message.nudge.lang ?? lang}
             text={message.nudge.wording?.lang === (message.nudge.lang ?? lang) ? message.nudge.wording.text : undefined}
             crisis={message.nudge.crisis === true}
+            lines={message.nudge.lines === true}
             variant={message.nudge.variant ?? 0}
             onAction={onAction}
           />
@@ -302,22 +304,41 @@ export function TypingIndicator({ t }) {
   );
 }
 
-/** "Study plan" and "Support" under the distress reply (G6 b). */
-function ReplyButtons({ actions, lang, onAction }) {
+// Reply buttons in display order. "support" and "ways" are links to /support
+// (opened only on a tap); the others call onAction.
+const REPLY_BUTTON_ORDER = ["continue_check_in", "study_plan", "support", "ways", "done"];
+const REPLY_LINKS = new Set(["support", "ways"]);
+
+/**
+ * Buttons under a fixed reply: "Study plan" and "Support" (distress, G6 b);
+ * the check-in closing message (G1) adds "Ways to reach people",
+ * "Continue check-in" and "Done". In a seeded demo chat only "Continue
+ * check-in" works (it opens the check-in in a new chat); the other action
+ * buttons are shown but disabled.
+ */
+const SEEDED_ACTIONS = new Set(["continue_check_in"]);
+function ReplyButtons({ actions, lang, onAction, seeded = false }) {
   const pill =
-    "inline-flex h-7 items-center rounded-full border border-line bg-surface px-3 text-caption font-medium text-fg transition-colors hover:border-accent/60 hover:text-accent";
+    "inline-flex h-7 items-center rounded-full border border-line bg-surface px-3 text-caption font-medium text-fg transition-colors hover:border-accent/60 hover:text-accent disabled:cursor-default disabled:opacity-70 disabled:hover:border-line disabled:hover:text-fg";
   const l = lang === "bn" ? "bn" : "en";
   return (
     <div className="mt-2 flex flex-wrap gap-1.5">
-      {actions.includes("study_plan") && onAction && (
-        <button type="button" className={pill} onClick={() => onAction("study_plan", l)}>
-          {replyActions.study_plan[l]}
-        </button>
-      )}
-      {actions.includes("support") && (
-        <Link href="/support" className={pill}>
-          {replyActions.support[l]}
-        </Link>
+      {REPLY_BUTTON_ORDER.filter((id) => actions.includes(id) && replyActions[id]).map((id) =>
+        REPLY_LINKS.has(id) ? (
+          <Link key={id} href="/support" className={pill}>
+            {replyActions[id][l]}
+          </Link>
+        ) : (
+          <button
+            key={id}
+            type="button"
+            className={pill}
+            disabled={!onAction || (seeded && !SEEDED_ACTIONS.has(id))}
+            onClick={() => onAction?.(id, l)}
+          >
+            {replyActions[id][l]}
+          </button>
+        ),
       )}
     </div>
   );
