@@ -8,8 +8,18 @@
 // personas (data/personas.js). A persona card calls POST /api/auth/demo:
 // a 2-hour demo session with no database user.
 // The password is sent only to our own API route and never stored in the browser.
+//
+// Back / restore safety (lib/authFlow.js): the loading flag, the clicked
+// persona, the error and the pending lock are reset on mount, on "pageshow"
+// (also bfcache restores) and when the tab becomes visible, every request ends
+// its loading state in a finally block, and loading ends by itself after 15 s.
+// A signed-in visitor is NOT sent away: a slim banner offers "Continue to
+// chat", and signing in again (another persona or account) replaces the
+// session cookie. After a successful sign-in a FULL navigation
+// (window.location.assign) loads the app, so the server and proxy read the
+// new cookie and the browser state starts fresh for the new identity.
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Eye, EyeOff, LoaderCircle } from "lucide-react";
@@ -19,6 +29,7 @@ import { actions, useAppState } from "./appStore.js";
 import { personas } from "../data/personas.js";
 import { personaSummaries } from "../data/personaDemos.js";
 import { afterLoginPath } from "../lib/welcome.js";
+import { bindResetEvents, createAuthLoading, signInFlow, signedInLabel } from "../lib/authFlow.js";
 
 /** Where to go after signing in: only a same-site path from ?next=. */
 function nextPath() {
@@ -35,16 +46,6 @@ function nextPath() {
   } catch {
     return "/";
   }
-}
-
-async function postJSON(url, body) {
-  const res = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
-  const data = await res.json().catch(() => ({}));
-  return { ok: res.ok, error: data?.error, user: data?.user ?? null };
 }
 
 export function LangToggle({ lang }) {
@@ -87,67 +88,74 @@ export default function AuthPage({ mode }) {
   const [password, setPassword] = useState("");
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(null); // null | "form" | personaId
-  const [error, setError] = useState("");
+  const [errorCode, setErrorCode] = useState(null); // null | error code
+  // Who is signed in right now (from /api/auth/me), for the banner. null = nobody.
+  const [current, setCurrent] = useState(null);
   const router = useRouter();
+  // Loading flag + pending lock + 15 s safety timer (lib/authFlow.js).
+  const [loading] = useState(() =>
+    createAuthLoading(({ busy: b, error: err }) => {
+      setBusy(b);
+      setErrorCode(err);
+    }),
+  );
 
-  /** Signed in: load this session's own chats, then open the app. */
+  // Reset on mount (also when Next.js shows this page again from its hidden
+  // <Activity> on Back), on "pageshow" (bfcache) and when the tab becomes visible.
+  useEffect(() => {
+    let cancelled = false;
+    function refresh() {
+      loading.reset();
+      fetch("/api/auth/me", { cache: "no-store" })
+        .then((r) => (r.ok ? r.json() : { user: null }))
+        .catch(() => ({ user: null }))
+        .then((data) => {
+          if (!cancelled) setCurrent(data?.user ?? null);
+        });
+    }
+    refresh();
+    const unbind = bindResetEvents(window, document, refresh);
+    return () => {
+      cancelled = true;
+      unbind();
+      loading.reset();
+    };
+  }, [loading]);
+
+  /**
+   * Signed in: the new session cookie replaces the old one. Load this
+   * identity's own chats, then a FULL navigation so the server, the proxy and
+   * every in-memory state start fresh for the new identity.
+   */
   function enter(user, path) {
     // Persona login opens its first seeded conversation (no API call).
     actions.setAccount(user, { openFirstSeed: true });
     // Every login: the Welcome / About page first, then where the user was going.
-    router.push(afterLoginPath(path));
+    window.location.assign(afterLoginPath(path));
   }
 
-  function errorText(code) {
-    return a.errors[code] ?? a.errors.generic;
+  const error = errorCode ? (a.errors[errorCode] ?? a.errors.generic) : "";
+
+  /** One sign-in request (lib/authFlow.js): a second click while one is pending is ignored. */
+  function signIn(id, url, body, path) {
+    return signInFlow(loading, id, url, body, {
+      onSuccess: (user) => {
+        if (id === "form") setPassword("");
+        enter(user, path);
+      },
+    });
   }
 
-  async function submit(e) {
+  function submit(e) {
     e.preventDefault();
-    if (busy) return;
-    setError("");
-    setBusy("form");
-    try {
-      const {
-        ok,
-        error: code,
-        user,
-      } = await postJSON(isLogin ? "/api/auth/login" : "/api/auth/register", {
-        email,
-        password,
-      });
-      if (ok) {
-        setPassword("");
-        enter(user, nextPath());
-        return;
-      }
-      setError(errorText(code));
-    } catch {
-      setError(a.errors.generic);
-    }
-    setBusy(null);
+    signIn("form", isLogin ? "/api/auth/login" : "/api/auth/register", { email, password }, nextPath());
   }
 
-  async function tryPersona(personaId) {
-    if (busy) return;
-    setError("");
-    setBusy(personaId);
-    try {
-      const {
-        ok,
-        error: code,
-        user,
-      } = await postJSON("/api/auth/demo", { personaId });
-      if (ok) {
-        enter(user, "/");
-        return;
-      }
-      setError(errorText(code));
-    } catch {
-      setError(a.errors.generic);
-    }
-    setBusy(null);
+  function tryPersona(personaId) {
+    signIn(personaId, "/api/auth/demo", { personaId }, "/");
   }
+
+  const signedIn = signedInLabel(current, lang, personas, t.account.demoAs);
 
   const input =
     "h-11 w-full rounded-control border border-line bg-surface px-3 text-body text-fg placeholder:text-muted focus:border-accent focus:outline-none focus:ring-2 focus:ring-ring";
@@ -198,6 +206,21 @@ export default function AuthPage({ mode }) {
         </div>
         <div className="relative mx-auto flex w-full max-w-[440px] flex-1 flex-col justify-center py-8">
           <div className="rounded-card border border-line bg-surface p-5 shadow-md sm:p-7">
+            {signedIn && (
+              <div
+                role="status"
+                className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-control border border-line bg-hover px-3 py-2 text-label"
+              >
+                <span className="min-w-0 flex-1">{a.signedInBanner(signedIn)}</span>
+                <button
+                  type="button"
+                  onClick={() => router.push("/")}
+                  className="inline-flex h-8 shrink-0 items-center rounded-control border border-line bg-surface px-2.5 text-label font-medium text-fg hover:bg-hover"
+                >
+                  {a.continueToChat}
+                </button>
+              </div>
+            )}
             <h2 className="text-title font-semibold">
               {isLogin ? a.loginTitle : a.registerTitle}
             </h2>

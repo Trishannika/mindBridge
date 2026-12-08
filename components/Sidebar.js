@@ -19,6 +19,7 @@ import {
   LifeBuoy,
   LogIn,
   LogOut,
+  Repeat,
   PanelLeftClose,
   Pencil,
   Pin,
@@ -68,13 +69,25 @@ function AccountBox({ account, lang, t }) {
   const persona = account.kind === "demo" ? personas.find((p) => p.id === account.personaId) : null;
   const label = persona ? t.account.demoAs(persona.name[lang]) : account.email;
   return (
-    <div className="flex items-center gap-1 px-2.5 py-1">
-      <span className="min-w-0 flex-1">
+    <div className="flex flex-wrap items-center gap-1 px-2.5 py-1">
+      {/* Demo sessions: the name on its own row, "Switch persona" and "Log out" below. */}
+      <span className={`min-w-0 flex-1 ${account.kind === "demo" ? "basis-full" : ""}`}>
         <span className="block text-caption text-muted">{t.account.signedInAs}</span>
         <span className="block truncate text-label font-medium" title={label}>
           {label}
         </span>
       </span>
+      {account.kind === "demo" && (
+        // Opens /login WITHOUT logging out: choosing another persona there
+        // replaces the session (components/AuthPage.js).
+        <Link
+          href="/login"
+          className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-control px-2 text-label font-medium text-muted transition-colors hover:bg-hover hover:text-fg"
+        >
+          <Repeat className="h-4 w-4" strokeWidth={1.75} aria-hidden />
+          {t.account.switchPersona}
+        </Link>
+      )}
       <button
         type="button"
         onClick={logout}

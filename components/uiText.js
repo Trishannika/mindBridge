@@ -219,6 +219,7 @@ export const UI = {
     account: {
       signedInAs: "Signed in as",
       demoAs: (name) => `Demo: ${name}`,
+      switchPersona: "Switch persona",
       logout: "Log out",
       login: "Log in",
       demoBadge: "Demo",
@@ -263,7 +264,11 @@ export const UI = {
         rate_limited: "Too many attempts. Please try again later.",
         auth_unavailable: "Sign-in is not available right now. Please try again later.",
         generic: "Something went wrong. Please try again.",
+        timeout: "That took too long. Please try again.",
       },
+      signedInBanner: (who) =>
+        `You are signed in as ${who}. Continue to chat, or choose another account or persona below.`,
+      continueToChat: "Continue to chat",
     },
     noticeTitle: "Welcome to MindVero Companion",
     noticeLines: [
@@ -508,6 +513,7 @@ export const UI = {
     account: {
       signedInAs: "লগ ইন করা আছে",
       demoAs: (name) => `ডেমো: ${name}`,
+      switchPersona: "পারসোনা বদলাও",
       logout: "লগ আউট",
       login: "লগ ইন",
       demoBadge: "ডেমো",
@@ -552,7 +558,11 @@ export const UI = {
         rate_limited: "অনেকবার চেষ্টা হয়েছে। পরে আবার চেষ্টা করো।",
         auth_unavailable: "এই মুহূর্তে লগ ইন করা যাচ্ছে না। পরে আবার চেষ্টা করো।",
         generic: "কিছু একটা ভুল হয়েছে। আবার চেষ্টা করো।",
+        timeout: "অনেক সময় লেগে গেল। আবার চেষ্টা করো।",
       },
+      signedInBanner: (who) =>
+        `তুমি ${who} হিসেবে লগ ইন করা আছ। চ্যাটে ফিরে যাও, অথবা নিচে অন্য অ্যাকাউন্ট বা পারসোনা বেছে নাও।`,
+      continueToChat: "চ্যাটে ফিরে যাও",
     },
     noticeTitle: "মাইন্ড ভেরো কম্প্যানিয়নে স্বাগতম",
     noticeLines: [
