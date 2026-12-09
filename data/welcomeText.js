@@ -19,8 +19,8 @@ export const welcomeText = {
   hero: {
     title: "MindVero Companion",
     purpose: {
-      en: "A study helper that quietly nudges you toward healthy study habits while you learn.",
-      bn: "পড়াশোনার একটি সহায়ক, যা পড়ার সময় চুপচাপ তোমাকে ভালো পড়ার অভ্যাসের দিকে আলতো করে মনে করিয়ে দেয়।",
+      en: "Ask anything for study, work or everyday life. Gentle, rule-based nudges for healthier AI use.",
+      bn: "পড়াশোনা, কাজ বা দৈনন্দিন জীবনের যেকোনো কিছু জিজ্ঞেস করো। আরও সুস্থভাবে এআই ব্যবহারের জন্য নিয়মভিত্তিক আলতো নাজ।",
     },
     note: {
       en: "Research prototype. Not a medical or counselling service.",

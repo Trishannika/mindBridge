@@ -243,7 +243,7 @@ export const UI = {
     confirmClearDevice:
       "Delete the chats of every account and demo persona saved in this browser? This cannot be undone.",
     auth: {
-      purpose: "A study helper with gentle, rule-based nudges toward healthy study habits.",
+      purpose: "Ask anything for study, work or everyday life. Gentle, rule-based nudges for healthier AI use.",
       fictionalNote: "Research prototype. Not a medical or counselling service.",
       loginTitle: "Log in",
       registerTitle: "Create an account",
@@ -542,7 +542,7 @@ export const UI = {
     confirmClearDevice:
       "এই ব্রাউজারে থাকা সব অ্যাকাউন্ট ও ডেমো পারসোনার চ্যাট মুছে ফেলবে? এটি আর ফেরানো যাবে না।",
     auth: {
-      purpose: "পড়াশোনার একটি সহায়ক, যা নিয়মভিত্তিক আলতো নাজ দিয়ে ভালো পড়ার অভ্যাসের দিকে মনে করিয়ে দেয়।",
+      purpose: "পড়াশোনা, কাজ বা দৈনন্দিন জীবনের যেকোনো কিছু জিজ্ঞেস করো। আরও সুস্থভাবে এআই ব্যবহারের জন্য নিয়মভিত্তিক আলতো নাজ।",
       fictionalNote: "গবেষণার প্রোটোটাইপ। কোনো চিকিৎসা বা কাউন্সেলিং সেবা নয়।",
       loginTitle: "লগ ইন",
       registerTitle: "অ্যাকাউন্ট খোলো",
