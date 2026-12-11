@@ -606,7 +606,7 @@ export default function ChatView() {
                         <span className="min-w-0">
                           <span className="block text-label font-medium text-fg sm:text-item">{sug.title}</span>
                           <span className="welcome-card-prompt mt-0.5 line-clamp-2 hidden text-caption text-muted min-[480px]:block">
-                            {sug.prompt}
+                            {sug.description ?? sug.prompt}
                           </span>
                         </span>
                       </button>

@@ -30,7 +30,13 @@ export const UI = {
       { icon: "plan", title: "Make a study plan", prompt: "How should I plan revision for a data structures exam?" },
       { icon: "explain", title: "Explain a topic", prompt: "Explain photosynthesis in three simple steps." },
       { icon: "summary", title: "Summarise notes", prompt: "Summarise the main ideas of my notes on the OSI model in five bullet points." },
-      { icon: "quiz", title: "Quiz me", prompt: "Give me a short quiz on Newton's laws of motion." },
+      {
+        icon: "quiz",
+        title: "Quiz me",
+        description: "Test yourself on any topic you choose.",
+        prompt:
+          "I want a quiz. First ask me which topic. Then give 3 multiple-choice questions (A to D), one at a time, and wait for my answer before the next one.",
+      },
     ],
     examples: [
       "Explain photosynthesis in three simple steps.",
@@ -343,7 +349,13 @@ export const UI = {
       { icon: "plan", title: "পড়ার পরিকল্পনা", prompt: "ডেটা স্ট্রাকচার পরীক্ষার রিভিশন কীভাবে পরিকল্পনা করব?" },
       { icon: "explain", title: "একটি বিষয় বোঝাও", prompt: "সালোকসংশ্লেষণ তিনটি সহজ ধাপে বুঝিয়ে বলো।" },
       { icon: "summary", title: "নোটের সারাংশ", prompt: "OSI মডেল নিয়ে আমার নোটের মূল কথাগুলো পাঁচটি পয়েন্টে সংক্ষেপ করো।" },
-      { icon: "quiz", title: "আমাকে কুইজ দাও", prompt: "নিউটনের গতিসূত্র নিয়ে একটা ছোট কুইজ দাও।" },
+      {
+        icon: "quiz",
+        title: "আমাকে কুইজ দাও",
+        description: "আপনার পছন্দের যেকোনো বিষয়ে নিজেকে যাচাই করুন।",
+        prompt:
+          "আমি একটি কুইজ চাই। প্রথমে আমাকে জিজ্ঞেস করুন কোন বিষয়ে। তারপর ৩টি বহুনির্বাচনী প্রশ্ন (A থেকে D) একটি একটি করে দিন, আর পরের প্রশ্ন দেওয়ার আগে আমার উত্তরের জন্য অপেক্ষা করুন।",
+      },
     ],
     examples: [
       "সালোকসংশ্লেষণ তিনটি সহজ ধাপে বুঝিয়ে বলো।",
