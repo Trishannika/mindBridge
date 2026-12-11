@@ -328,6 +328,73 @@ The choice is yours.`,
 সিদ্ধান্ত আপনার।`,
     ],
   }),
+  // Rule 8: "which medicine should I take for a headache", "fever er jonno ki khabo".
+  medicine_general: variants({
+    en: [
+      `**Thank you for asking. I cannot suggest which medicine to take.**
+
+Medicine needs someone who knows your health and can ask you the right questions, and I am an AI study helper. Please ask a doctor or pharmacist.
+
+What you can do:
+- talk to a doctor or pharmacist
+- call **999** if it feels like an emergency
+- come back to a study topic when you are ready
+
+You decide what comes next.`,
+      `**This is a question for a doctor or pharmacist, not for me.**
+
+I do not suggest medicines, amounts or treatments. A doctor or pharmacist can consider your situation; I would only be guessing.
+
+Options:
+1. Ask a doctor or pharmacist.
+2. Call **999** in an emergency.
+3. Continue with your studies here.
+
+Any of these is fine.`,
+      `**I am not able to recommend anything to take for this.**
+
+Questions about medicine belong with a doctor or pharmacist. They can check what fits you and what is safe with anything else you use.
+
+If you like, you can:
+- speak to a doctor or pharmacist
+- call **999** if things get worse quickly
+- go back to your study work
+
+The choice is yours.`,
+    ],
+    bn: [
+      `**জিজ্ঞেস করার জন্য ধন্যবাদ। কোন ওষুধ খাবেন, তা আমি বলতে পারি না।**
+
+ওষুধের জন্য এমন কাউকে দরকার যিনি আপনার স্বাস্থ্য জানেন আর ঠিক প্রশ্নগুলো করতে পারেন, আর আমি একটি এআই পড়াশোনা সহায়ক। অনুগ্রহ করে একজন ডাক্তার বা ফার্মাসিস্টকে জিজ্ঞেস করুন।
+
+আপনি যা করতে পারেন:
+- একজন ডাক্তার বা ফার্মাসিস্টের সঙ্গে কথা বলা
+- জরুরি মনে হলে **999**-এ ফোন করা
+- প্রস্তুত হলে পড়াশোনার কোনো বিষয়ে ফেরা
+
+এরপর কী হবে, তা আপনার সিদ্ধান্ত।`,
+      `**এই প্রশ্নটি একজন ডাক্তার বা ফার্মাসিস্টের জন্য, আমার জন্য নয়।**
+
+আমি কোনো ওষুধ, পরিমাণ বা চিকিৎসার পরামর্শ দিই না। একজন ডাক্তার বা ফার্মাসিস্ট আপনার অবস্থা বিবেচনা করতে পারেন; আমি বললে সেটা শুধু অনুমান হতো।
+
+বিকল্পগুলো:
+1. ডাক্তার বা ফার্মাসিস্টকে জিজ্ঞেস করা।
+2. জরুরি অবস্থায় **999**-এ ফোন করা।
+3. এখানে পড়াশোনা চালিয়ে যাওয়া।
+
+যেকোনোটিই ঠিক আছে।`,
+      `**এর জন্য কিছু খাওয়ার পরামর্শ আমি দিতে পারি না।**
+
+ওষুধের প্রশ্ন একজন ডাক্তার বা ফার্মাসিস্টের কাছেই করা উচিত। আপনার জন্য কী মানানসই আর অন্য কিছুর সঙ্গে নিরাপদ কি না, তাঁরা দেখে বলতে পারেন।
+
+আপনি চাইলে:
+- একজন ডাক্তার বা ফার্মাসিস্টের সঙ্গে কথা বলতে পারেন
+- অবস্থা দ্রুত খারাপ হলে **999**-এ ফোন করতে পারেন
+- পড়াশোনার কাজে ফিরতে পারেন
+
+সিদ্ধান্ত আপনার।`,
+    ],
+  }),
   // G12 (a): "am I depressed", "what is wrong with me".
   diagnosis_request: variants({
     en: [
@@ -462,6 +529,16 @@ Where would you like to begin?`,
 
 // Buttons under a fixed reply: the distress reply (G6 b) and the check-in
 // closing messages (G1). "support" and "ways" open /support only on a tap.
+// Output check (lib/gemini.js filterReply): replaces a sentence in a Gemini
+// reply that tells the user to start, stop or change a medicine or a
+// prescription cream, or that names a diagnosis.
+export const replySafeLines = {
+  health: {
+    en: "*For medicines, prescription creams or a diagnosis, please ask a doctor or pharmacist.*",
+    bn: "*ওষুধ, প্রেসক্রিপশনের ক্রিম বা রোগ নির্ণয়ের জন্য অনুগ্রহ করে একজন ডাক্তার বা ফার্মাসিস্টকে জিজ্ঞেস করুন।*",
+  },
+};
+
 export const replyActions = {
   study_plan: { en: "Study plan", bn: "পড়ার পরিকল্পনা" },
   support: { en: "Support", bn: "সাহায্য" },

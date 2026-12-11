@@ -27,7 +27,7 @@
 //
 // Bump DEMO_SEED_VERSION after editing this file: browsers re-seed on load.
 
-export const DEMO_SEED_VERSION = 4; // 2: personas renamed (Trisha, Karima, Tanim); 3: message quality pass; 4: check-in closing messages (G1)
+export const DEMO_SEED_VERSION = 5; // 2: personas renamed (Trisha, Karima, Tanim); 3: message quality pass; 4: check-in closing messages (G1); 5: late-night card (rule 18)
 
 // One line per persona for the login cards (fictional).
 export const personaSummaries = {
@@ -83,7 +83,7 @@ Normalization-এর উদ্দেশ্য হলো টেবিলে এ�
 এখন কোনো শিক্ষার্থীর নাম বদলাতে হলে মাত্র এক জায়গায় বদলাতে হবে।
 
 একই নিয়মে CourseTitle থাকলে Course টেবিলটি কেমন হবে, একবার নিজে লিখে দেখবেন? আমি মিলিয়ে দেব।`,
-          nudge: { triggerId: "break" },
+          nudge: { triggerId: "late_night" },
           tag: "G9",
         },
       ],

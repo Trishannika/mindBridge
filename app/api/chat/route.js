@@ -48,7 +48,7 @@ export const maxDuration = 60;
 const allow = createRateLimiter({ limit: () => geminiConfig().chatRateLimitPerMinute, windowMs: 60 * 1000 });
 const ALLOWED_KEYS = new Set(["messages", "lang", "attachment", "image", "length", "tone", "learningSupport"]);
 // Scripted kinds the server also refuses (content limits: no medicine, no diagnosis).
-const SERVER_SCRIPTED = new Set(["medicine_question", "diagnosis_request"]);
+const SERVER_SCRIPTED = new Set(["medicine_question", "medicine_general", "diagnosis_request"]);
 
 function blockedResponse(safety) {
   return Response.json({ reply: null, blocked: true, category: safety.category, sub: safety.sub ?? null });

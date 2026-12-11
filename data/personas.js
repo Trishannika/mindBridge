@@ -70,7 +70,7 @@ export const personas = [
           bn: "নর্মালাইজেশন টেবিলগুলোকে এমনভাবে সাজায় যাতে একই ডেটা বারবার না থাকে। প্রথম তিনটি ফর্ম সবচেয়ে বেশি ব্যবহৃত হয়।",
         },
         ctx: { hour: 2, sessionMinutes: 270 },
-        expectedTrigger: "break",
+        expectedTrigger: "late_night",
       },
     ],
   },

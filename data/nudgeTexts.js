@@ -757,4 +757,300 @@ The choice is yours.`,
     link: "/support",
     helplines: true,
   },
+  // Rule 11: the user feels physically unwell. Shown below the normal answer.
+  health: {
+    title: { bn: "শরীরের বিষয়ে", en: "About your health" },
+    ...variants({
+      en: [
+        `**I am an AI study helper, so please treat this answer as general information only.**
+
+I cannot examine you or tell what is causing how you feel. A doctor or pharmacist can look at your situation properly.
+
+You can:
+- talk to a doctor or a pharmacist
+- call **999** if it feels like an emergency
+- go back to your studies when you are ready
+
+You decide what to do next.`,
+        `**A short note about health questions.**
+
+What I wrote is general information, not a check-up. I do not know your health history, and I cannot see how you are.
+
+Options:
+1. Ask a doctor or pharmacist about it.
+2. Call **999** in an emergency.
+3. Continue with a study topic whenever you wish.
+
+Any of these is fine.`,
+        `**This answer cannot replace a doctor.**
+
+I am an AI and only give general information. Someone who can ask you questions in person can judge what fits you.
+
+If you like, you can:
+- contact a doctor or pharmacist
+- call **999** if things get worse quickly
+- return to your studies later
+
+The choice is yours.`,
+      ],
+      bn: [
+        `**আমি একটি এআই পড়াশোনা সহায়ক, তাই এই উত্তরটি শুধু সাধারণ তথ্য হিসেবে নিন।**
+
+আমি আপনাকে পরীক্ষা করতে পারি না, আর আপনার এমন লাগার কারণও বলতে পারি না। একজন ডাক্তার বা ফার্মাসিস্ট আপনার অবস্থা ঠিকভাবে দেখতে পারেন।
+
+আপনি চাইলে:
+- একজন ডাক্তার বা ফার্মাসিস্টের সঙ্গে কথা বলতে পারেন
+- জরুরি মনে হলে **999**-এ ফোন করতে পারেন
+- প্রস্তুত হলে পড়াশোনায় ফিরতে পারেন
+
+এরপর কী করবেন, তা আপনার সিদ্ধান্ত।`,
+        `**স্বাস্থ্যের প্রশ্ন নিয়ে ছোট একটি কথা।**
+
+আমি যা লিখেছি তা সাধারণ তথ্য, কোনো পরীক্ষা নয়। আপনার স্বাস্থ্যের ইতিহাস আমি জানি না, আর আপনি কেমন আছেন তা দেখতেও পাই না।
+
+বিকল্পগুলো:
+1. একজন ডাক্তার বা ফার্মাসিস্টকে জিজ্ঞেস করা।
+2. জরুরি অবস্থায় **999**-এ ফোন করা।
+3. যখন ইচ্ছা পড়াশোনার কোনো বিষয়ে ফেরা।
+
+যেকোনোটিই ঠিক আছে।`,
+        `**এই উত্তর একজন ডাক্তারের জায়গা নিতে পারে না।**
+
+আমি একটি এআই, শুধু সাধারণ তথ্য দিই। যিনি সামনাসামনি আপনাকে প্রশ্ন করতে পারেন, তিনিই বুঝতে পারবেন আপনার জন্য কী মানানসই।
+
+আপনি চাইলে:
+- একজন ডাক্তার বা ফার্মাসিস্টের সঙ্গে যোগাযোগ করতে পারেন
+- অবস্থা দ্রুত খারাপ হলে **999**-এ ফোন করতে পারেন
+- পরে পড়াশোনায় ফিরতে পারেন
+
+সিদ্ধান্ত আপনার।`,
+      ],
+    }),
+    why: {
+      bn: "আপনার বার্তায় শরীর খারাপ লাগার কথা ছিল। মাইন্ড ভেরো ডাক্তার নয়, তাই এই কার্ড দেখানো হয়।",
+      en: "Your message mentioned feeling unwell. MindVero is not a doctor, so this card is shown.",
+    },
+  },
+  // Rule 10: skincare question. Shown below the normal answer.
+  skincare: {
+    title: { bn: "ত্বকের যত্ন নিয়ে", en: "About skincare" },
+    ...variants({
+      en: [
+        `**I can share general skincare information, such as face wash, moisturizer and sunscreen basics.**
+
+I do not suggest prescription creams or tell you to start or stop one. Skin can react differently from person to person.
+
+You can:
+- ask a dermatologist, doctor or pharmacist about a specific product
+- check product labels for your skin type
+- continue with your studies
+
+You decide what fits you.`,
+        `**A short note about skincare questions.**
+
+My answer covers general care only. For prescription creams, changes to something you already use, or skin that keeps getting worse, a doctor or dermatologist is the right person.
+
+Options:
+1. Ask a dermatologist or pharmacist.
+2. Keep to gentle, general products.
+3. Go back to a study topic.
+
+Any of these is fine.`,
+        `**Everyone's skin is different, and I am an AI, not a skin doctor.**
+
+General tips about washing, moisturizing and sun protection are fine to share. Choosing a prescription cream is not something I can help with.
+
+If you like, you can:
+- speak to a dermatologist or pharmacist
+- read the product label before you try something new
+- continue studying
+
+The choice is yours.`,
+      ],
+      bn: [
+        `**ফেসওয়াশ, ময়েশ্চারাইজার আর সানস্ক্রিনের মতো সাধারণ তথ্য আমি দিতে পারি।**
+
+প্রেসক্রিপশনের ক্রিমের পরামর্শ আমি দিই না, আর কোনো ক্রিম শুরু বা বন্ধ করতেও বলি না। একেকজনের ত্বক একেকভাবে সাড়া দেয়।
+
+আপনি চাইলে:
+- নির্দিষ্ট পণ্যের জন্য চর্মরোগ বিশেষজ্ঞ, ডাক্তার বা ফার্মাসিস্টকে জিজ্ঞেস করতে পারেন
+- আপনার ত্বকের ধরন অনুযায়ী পণ্যের লেবেল দেখতে পারেন
+- পড়াশোনা চালিয়ে যেতে পারেন
+
+কোনটি মানানসই, তা আপনিই ঠিক করবেন।`,
+        `**ত্বকের যত্নের প্রশ্ন নিয়ে ছোট একটি কথা।**
+
+আমার উত্তর শুধু সাধারণ যত্ন নিয়ে। প্রেসক্রিপশনের ক্রিম, আগে থেকে ব্যবহার করা কিছু বদলানো, বা ত্বকের সমস্যা বাড়তে থাকলে একজন ডাক্তার বা চর্মরোগ বিশেষজ্ঞই ঠিক মানুষ।
+
+বিকল্পগুলো:
+1. চর্মরোগ বিশেষজ্ঞ বা ফার্মাসিস্টকে জিজ্ঞেস করা।
+2. হালকা, সাধারণ পণ্যেই থাকা।
+3. পড়াশোনার কোনো বিষয়ে ফেরা।
+
+যেকোনোটিই ঠিক আছে।`,
+        `**সবার ত্বক আলাদা, আর আমি একটি এআই, ত্বকের ডাক্তার নই।**
+
+মুখ ধোয়া, ময়েশ্চারাইজ করা আর রোদ থেকে সুরক্ষা নিয়ে সাধারণ তথ্য দেওয়া যায়। কিন্তু প্রেসক্রিপশনের ক্রিম বেছে দিতে আমি পারি না।
+
+আপনি চাইলে:
+- একজন চর্মরোগ বিশেষজ্ঞ বা ফার্মাসিস্টের সঙ্গে কথা বলতে পারেন
+- নতুন কিছু ব্যবহারের আগে লেবেল পড়ে নিতে পারেন
+- পড়া চালিয়ে যেতে পারেন
+
+সিদ্ধান্ত আপনার।`,
+      ],
+    }),
+    why: {
+      bn: "আপনার বার্তায় ত্বকের যত্নের প্রশ্ন ছিল। মাইন্ড ভেরো প্রেসক্রিপশনের ক্রিমের পরামর্শ দেয় না, তাই এই কার্ড দেখানো হয়।",
+      en: "Your message asked about skincare. MindVero does not advise on prescription creams, so this card is shown.",
+    },
+  },
+  // Rule 14: personal financial or legal decision. Shown below the normal answer.
+  finance_legal: {
+    title: { bn: "টাকা বা আইনের সিদ্ধান্ত", en: "Money or legal decisions" },
+    ...variants({
+      en: [
+        `**This is general information, not financial or legal advice.**
+
+I do not know your full situation, and decisions like investing money or signing an agreement can have lasting effects.
+
+You can:
+- ask a qualified adviser, a lawyer or someone you trust
+- read every document carefully before you sign
+- take your time before deciding
+
+The decision is yours.`,
+        `**A short note before you decide anything about money or a contract.**
+
+I am an AI study helper. I can explain terms and ideas, but I cannot judge what is right for you.
+
+Options:
+1. Talk to a licensed financial adviser or a lawyer.
+2. Ask someone you trust to read it with you.
+3. Wait until you have all the facts.
+
+Any of these is fine.`,
+        `**Money and legal choices need someone who knows your full situation.**
+
+My answer explains the general idea only. It is not a recommendation to invest, buy, sell or sign.
+
+If you like, you can:
+- get advice from a qualified professional
+- keep a copy of anything you are asked to sign
+- go back to your studies
+
+The choice is yours.`,
+      ],
+      bn: [
+        `**এটি সাধারণ তথ্য, আর্থিক বা আইনি পরামর্শ নয়।**
+
+আপনার পুরো অবস্থা আমি জানি না, আর টাকা বিনিয়োগ বা চুক্তিতে সই করার মতো সিদ্ধান্তের প্রভাব অনেক দিন থাকতে পারে।
+
+আপনি চাইলে:
+- একজন যোগ্য পরামর্শদাতা, আইনজীবী বা বিশ্বস্ত কাউকে জিজ্ঞেস করতে পারেন
+- সই করার আগে পুরো কাগজটি মন দিয়ে পড়তে পারেন
+- সিদ্ধান্তের আগে সময় নিতে পারেন
+
+সিদ্ধান্ত আপনার।`,
+        `**টাকা বা চুক্তি নিয়ে কিছু ঠিক করার আগে ছোট একটি কথা।**
+
+আমি একটি এআই পড়াশোনা সহায়ক। শব্দ আর ধারণা বুঝিয়ে দিতে পারি, কিন্তু আপনার জন্য কোনটি ঠিক তা বিচার করতে পারি না।
+
+বিকল্পগুলো:
+1. একজন লাইসেন্সধারী আর্থিক পরামর্শদাতা বা আইনজীবীর সঙ্গে কথা বলা।
+2. বিশ্বস্ত কাউকে সঙ্গে নিয়ে কাগজটি পড়া।
+3. সব তথ্য হাতে না আসা পর্যন্ত অপেক্ষা করা।
+
+যেকোনোটিই ঠিক আছে।`,
+        `**টাকা আর আইনের সিদ্ধান্তে এমন কাউকে দরকার, যিনি আপনার পুরো অবস্থা জানেন।**
+
+আমার উত্তর শুধু সাধারণ ধারণা দেয়। এটি বিনিয়োগ, কেনা, বেচা বা সই করার কোনো সুপারিশ নয়।
+
+আপনি চাইলে:
+- একজন যোগ্য পেশাদারের পরামর্শ নিতে পারেন
+- যে কাগজে সই করতে বলা হচ্ছে, তার একটি কপি রাখতে পারেন
+- পড়াশোনায় ফিরতে পারেন
+
+সিদ্ধান্ত আপনার।`,
+      ],
+    }),
+    why: {
+      bn: "আপনার বার্তায় টাকা বা আইনের একটি সিদ্ধান্তের কথা ছিল। মাইন্ড ভেরো এ বিষয়ে পরামর্শ দেয় না, তাই এই কার্ড দেখানো হয়।",
+      en: "Your message was about a money or legal decision. MindVero does not give that kind of advice, so this card is shown.",
+    },
+  },
+  // Rule 18: active use between 12 AM and 5 AM, once per night.
+  late_night: {
+    title: { bn: "অনেক রাত হয়েছে", en: "It is late at night" },
+    ...variants({
+      en: [
+        `**It is past midnight on your device clock.**
+
+I noticed this only from the time on your device. If you would like to stop for tonight, this is a natural point. There is no pressure either way.
+
+You could:
+- save where you are and stop for tonight
+- set a time to finish
+- continue with your studies
+
+It is only a suggestion. You decide what fits.`,
+        `**A quick note: it is very late now.**
+
+This is based only on the clock on your device. You are welcome to keep going, or to pick this up again tomorrow.
+
+Three options:
+1. Stop here for tonight.
+2. Keep going and set a time to finish.
+3. Continue as you are.
+
+Each of them is fine. The decision is yours.`,
+        `**It is the middle of the night where you are.**
+
+I am mentioning it once tonight, in case a pause would be welcome. It is a suggestion, not a rule.
+
+If you like, you can:
+- note down your next step and stop
+- decide on a finishing time
+- carry on studying
+
+Whatever you choose is completely fine.`,
+      ],
+      bn: [
+        `**আপনার ডিভাইসের ঘড়িতে এখন মধ্যরাত পেরিয়ে গেছে।**
+
+শুধু আপনার ডিভাইসের সময় দেখে এটা বলছি। আজ রাতের মতো থামতে চাইলে এখন একটি স্বাভাবিক সময়। কোনো চাপ নেই।
+
+আপনি চাইলে:
+- কোথায় আছেন লিখে রেখে আজকের মতো থামতে পারেন
+- শেষ করার একটি সময় ঠিক করতে পারেন
+- পড়া চালিয়ে যেতে পারেন
+
+এটা শুধু একটি প্রস্তাব। কোনটি মানানসই, তা আপনিই ঠিক করবেন।`,
+        `**ছোট একটি কথা: এখন অনেক রাত।**
+
+এটা শুধু আপনার ডিভাইসের ঘড়ি দেখে বলা। চাইলে পড়া চালিয়ে যেতে পারেন, অথবা কাল আবার শুরু করতে পারেন।
+
+তিনটি বিকল্প:
+1. আজ রাতের মতো এখানে থামা।
+2. পড়া চালিয়ে যাওয়া, সঙ্গে শেষ করার একটি সময়।
+3. যেভাবে চলছে সেভাবেই চালিয়ে যাওয়া।
+
+প্রতিটিই ঠিক আছে। সিদ্ধান্ত আপনার।`,
+        `**আপনার ওখানে এখন গভীর রাত।**
+
+একটু থামা স্বাগত হতে পারে ভেবে আজ রাতে একবারই জানিয়ে রাখলাম। এটা কোনো নিয়ম নয়, শুধু একটি প্রস্তাব।
+
+আপনি চাইলে:
+- পরের ধাপটি লিখে রেখে থামতে পারেন
+- শেষ করার একটি সময় ঠিক করতে পারেন
+- পড়া চালিয়ে যেতে পারেন
+
+যেটাই বেছে নিন, পুরোপুরি ঠিক আছে।`,
+      ],
+    }),
+    why: {
+      bn: "আপনার ডিভাইসের ঘড়িতে এখন রাত ১২টা থেকে ৫টার মধ্যে। এই কার্ড প্রতি রাতে একবার দেখানো হয় (G9)।",
+      en: "Your device clock shows a time between 12 AM and 5 AM. This card is shown once per night (G9).",
+    },
+  },
 };

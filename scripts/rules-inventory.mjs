@@ -33,7 +33,7 @@ console.log(
 );
 console.log(
   `\nKeyword lists: directAnswer ${KEYWORDS.directAnswer.length}, lowMood ${KEYWORDS.lowMood.length}, serious ${KEYWORDS.serious.length}.` +
-    ` Break hours ${CONFIG.breakHours.from}-${CONFIG.breakHours.to}, session limit ${CONFIG.sessionLimitMinutes} min, low-mood limit ${CONFIG.lowMoodLimit}.`,
+    ` Late-night hours ${CONFIG.lateNightHours.from}-${CONFIG.lateNightHours.to} (once per night), session limit ${CONFIG.sessionLimitMinutes} min, low-mood limit ${CONFIG.lowMoodLimit}.`,
 );
 
 console.log("\n## Safety categories (priority order, all block Gemini, ignore cooldown)\n");

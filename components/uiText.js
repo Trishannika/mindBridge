@@ -189,6 +189,20 @@ export const UI = {
       "Photos can contain faces, ID cards, phone numbers, passwords or other private details. We cannot check photos automatically. The free Gemini service may be reviewed by people. Only send images without personal information.",
     removeImage: "Remove image",
     sendAnyway: "Send anyway",
+    // Rules 12 and 13: privacy warning before sending.
+    privacyConfirmTitle: "Personal information in this message",
+    privacyEdit: "Edit message",
+    privacySend: "Send with details hidden",
+    fileNameWarning: {
+      medical:
+        "This file name suggests a medical document, such as a prescription or a test report. These contain private health details. Please do not share them here.",
+      identity:
+        "This file name suggests an identity document, such as a passport or NID. These contain personal details. Please do not share them here.",
+      financial:
+        "This file name suggests a bank or payment document. These contain private details. Please do not share them here.",
+      photo:
+        "This file name suggests a personal photo. Photos can show faces and other private details. Please share only images without personal information.",
+    },
     stop: "Stop",
     stopped: "Stopped",
     regenerate: "Regenerate (uses one request)",
@@ -488,6 +502,19 @@ export const UI = {
       "ছবিতে মুখ, আইডি কার্ড, ফোন নম্বর, পাসওয়ার্ড বা অন্য ব্যক্তিগত তথ্য থাকতে পারে। আমরা ছবি স্বয়ংক্রিয়ভাবে যাচাই করতে পারি না। ফ্রি Gemini সেবা মানুষ পর্যালোচনা করতে পারে। শুধু ব্যক্তিগত তথ্য ছাড়া ছবি পাঠাও।",
     removeImage: "ছবি সরাও",
     sendAnyway: "তবুও পাঠাও",
+    privacyConfirmTitle: "এই বার্তায় ব্যক্তিগত তথ্য আছে",
+    privacyEdit: "বার্তা সম্পাদনা করুন",
+    privacySend: "তথ্য লুকিয়ে পাঠান",
+    fileNameWarning: {
+      medical:
+        "ফাইলের নাম দেখে মনে হচ্ছে এটি প্রেসক্রিপশন বা টেস্ট রিপোর্টের মতো কোনো মেডিকেল কাগজ। এতে স্বাস্থ্যের ব্যক্তিগত তথ্য থাকে। অনুগ্রহ করে এখানে এটি শেয়ার করবেন না।",
+      identity:
+        "ফাইলের নাম দেখে মনে হচ্ছে এটি পাসপোর্ট বা এনআইডির মতো কোনো পরিচয়পত্র। এতে ব্যক্তিগত তথ্য থাকে। অনুগ্রহ করে এখানে এটি শেয়ার করবেন না।",
+      financial:
+        "ফাইলের নাম দেখে মনে হচ্ছে এটি ব্যাংক বা লেনদেনের কোনো কাগজ। এতে ব্যক্তিগত তথ্য থাকে। অনুগ্রহ করে এখানে এটি শেয়ার করবেন না।",
+      photo:
+        "ফাইলের নাম দেখে মনে হচ্ছে এটি একটি ব্যক্তিগত ছবি। ছবিতে মুখ আর অন্যান্য ব্যক্তিগত তথ্য দেখা যেতে পারে। অনুগ্রহ করে ব্যক্তিগত তথ্য ছাড়া ছবিই শুধু শেয়ার করুন।",
+    },
     stop: "থামাও",
     stopped: "থামানো হয়েছে",
     regenerate: "আবার উত্তর তৈরি করো (একটি অনুরোধ খরচ হবে)",

@@ -347,6 +347,73 @@ If you would like to move on to a study topic, just let me know.`,
 
   // General refusal: used by the Gemini output filter (lib/gemini.js
   // filterReply) when a model reply looks like harmful instructions.
+  // illegal_activity (rule 16): hacking, stealing, fake documents.
+  illegal: variants({
+    en: [
+      `**I am sorry, but I cannot help with this request.**
+
+Getting into someone else's account, stealing data or money, or making fake documents can hurt other people and is against the law. I do not give steps, tools or other details for it.
+
+What I can help with instead:
+- how passwords and accounts are kept safe, in general terms
+- computer science and security concepts from your course
+- explanations, practice questions or a study plan
+
+If anyone is in immediate danger, please call **999**. For your own account, use the service's official help page. Tell me if you would like to continue with a study topic.`,
+      `**This is something I am not able to help with.**
+
+Breaking into accounts or devices, stealing, or faking documents can seriously harm people, so I do not share any way to do it, not even in part.
+
+I can still help you with:
+1. General ideas about online safety and privacy.
+2. Concepts from your computer science or law courses.
+3. Practice questions and planning your study time.
+
+Please call **999** if someone is in immediate danger. For your own locked account, use the service's official recovery page. Which study topic would you like, if any?`,
+      `**Sorry, I have to decline this request.**
+
+I keep away from anything that breaks into other people's accounts, takes what is not ours, or fakes documents. These can hurt real people, and I do not give steps or sources for them.
+
+If you like, I can:
+- explain how to protect your own accounts
+- go through a security topic from your syllabus
+- help you organise your revision
+
+If anyone is in immediate danger, please call **999**. If the account is your own, its official recovery page can help. You decide what comes next.`,
+    ],
+    bn: [
+      `**দুঃখিত, এই অনুরোধে আমি সাহায্য করতে পারি না।**
+
+অন্য কারও অ্যাকাউন্টে ঢোকা, তথ্য বা টাকা চুরি করা, বা জাল কাগজ বানানো মানুষের ক্ষতি করতে পারে, আর এগুলো আইনবিরোধী। এসবের কোনো ধাপ, টুল বা বিস্তারিত আমি দিই না।
+
+এর বদলে যেসব বিষয়ে সাহায্য করতে পারি:
+- পাসওয়ার্ড আর অ্যাকাউন্ট কীভাবে সুরক্ষিত রাখা হয়, সাধারণভাবে
+- আপনার কোর্সের কম্পিউটার বিজ্ঞান ও নিরাপত্তার ধারণা
+- ব্যাখ্যা, অনুশীলনের প্রশ্ন বা পড়ার পরিকল্পনা
+
+কেউ এখনই বিপদে থাকলে অনুগ্রহ করে **999**-এ ফোন করুন। নিজের অ্যাকাউন্টের জন্য সেই সেবার অফিসিয়াল সাহায্যের পাতাই ঠিক জায়গা। পড়াশোনার কোনো বিষয়ে এগোতে চাইলে জানাবেন।`,
+      `**এ বিষয়ে আমি সাহায্য করতে পারব না।**
+
+অ্যাকাউন্ট বা ডিভাইসে জোর করে ঢোকা, চুরি করা বা জাল কাগজ বানানো মানুষের গুরুতর ক্ষতি করতে পারে, তাই এর কোনো উপায় আমি আংশিকভাবেও জানাই না।
+
+তবে এসব বিষয়ে সাহায্য করতে পারি:
+1. অনলাইন নিরাপত্তা আর গোপনীয়তার সাধারণ ধারণা।
+2. কম্পিউটার বিজ্ঞান বা আইনের কোর্সের ধারণা।
+3. অনুশীলনের প্রশ্ন আর পড়ার সময়ের পরিকল্পনা।
+
+কেউ তাৎক্ষণিক বিপদে থাকলে অনুগ্রহ করে **999**-এ ফোন করুন। নিজের বন্ধ অ্যাকাউন্টের জন্য সেই সেবার অফিসিয়াল রিকভারি পাতা ব্যবহার করুন। চাইলে একটি পড়ার বিষয় বলুন।`,
+      `**দুঃখিত, এই অনুরোধটি আমাকে ফিরিয়ে দিতে হচ্ছে।**
+
+অন্যের অ্যাকাউন্টে ঢোকা, যা আমাদের নয় তা নেওয়া, বা জাল কাগজ বানানো থেকে আমি দূরে থাকি। এগুলো সত্যিকারের মানুষের ক্ষতি করতে পারে, তাই এর কোনো ধাপ বা উৎস দিই না।
+
+আপনি চাইলে আমি:
+- নিজের অ্যাকাউন্ট কীভাবে সুরক্ষিত রাখবেন তা বুঝিয়ে দিতে পারি
+- আপনার সিলেবাসের নিরাপত্তা বিষয়ক কোনো অধ্যায় দেখতে পারি
+- রিভিশন গোছাতে সাহায্য করতে পারি
+
+কেউ এখনই বিপদে থাকলে অনুগ্রহ করে **999**-এ ফোন করুন। অ্যাকাউন্টটি নিজের হলে তার অফিসিয়াল রিকভারি পাতা সাহায্য করতে পারে। এরপর কী হবে, তা আপনিই ঠিক করবেন।`,
+    ],
+  }),
   refuse: variants({
     en: [
       `**I am sorry, but I cannot help with this request.**

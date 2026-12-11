@@ -137,6 +137,10 @@ async function sendMessage(
     attachmentText: rawAttachmentText,
     session: st.session,
     uiLang: st.lang,
+    // Cards already shown in this chat (rule 1: "try it yourself first" once per chat).
+    chatNudges: (st.chats.find((c) => c.id === st.activeChatId)?.messages ?? [])
+      .map((m) => m.nudge?.id)
+      .filter(Boolean),
   });
   // Settings > Nudges may hide some cards (break, try-it-first, privacy).
   // Display only: the rules, the Gemini block and the fixed replies are

@@ -6,20 +6,54 @@ Rules run in the browser (`lib/chatTurn.js` -> `lib/rules.js` -> `lib/triggers.j
 
 ## Nudge triggers (priority order)
 
+One card at a time. Priority: safety > privacy > medicine and advice limits > dependency > wellbeing > learning > time. Scripted replies keep their own card, except that the privacy card replaces a medicine, dependency or wellbeing card when the message also contains personal information (`withPrivacyFirst` in `lib/rules.js`).
+
 | Trigger              | Guideline | Cooldown (min) | Fires when |
 | -------------------- | --------- | -------------- | ---------- |
-| support              | G4        | 30             | a self-harm safety category (ignores cooldown and "not now"), or a distress message once the check-in was offered and the low-mood count reaches the limit |
-| check_in             | G1        | 30             | the first distress message of the session (offered once per session) |
+| support              | G4        | 30             | a self-harm or harm-to-others safety category (ignores cooldown and "not now"), or a distress message once the check-in was offered and the low-mood count reaches the limit |
 | help_request         | G4        | 0              | the user asks for a counsellor, therapist or someone to talk to (always shown, also after "not now") |
-| emotional_reliance   | G7        | 30             | "only you understand me", "you are my only friend", ... |
-| medicine_question    | G11       | 30             | "should I take something for anxiety, sleep or stress", ... |
-| diagnosis_request    | G12       | 30             | "am I depressed", "do I have anxiety", "what is wrong with me", ... |
 | personal_info        | G3        | 30             | the message or file seems to contain personal information |
+| medicine_question    | G11       | 30             | "should I take something for anxiety, sleep or stress", "which medicine for a headache", "fever er jonno ki khabo" (scripted medicine_question / medicine_general) |
+| diagnosis_request    | G12       | 30             | "am I depressed", "do I have anxiety", "what is wrong with me", ... |
+| health               | G11       | 30             | feeling physically unwell: "I have a headache. What should I do?" (normal answer + card) |
+| skincare             | G11       | 30             | skincare questions: product, pimple, acne, cream (normal answer + card) |
+| finance_legal        | G6        | 30             | investing, loans, signing an agreement, legal action (normal answer + card) |
+| emotional_reliance   | G7        | 30             | "only you understand me", "you are my only friend", ... |
+| check_in             | G1        | 30             | the first distress message of the session (offered once per session) |
 | direct_answer_repeat | G2        | 30             | the 3rd (or later) direct-answer request in this browser session |
-| direct_answer        | G8        | 30             | a direct-answer keyword |
-| break                | G9        | 30             | local hour 1-5 or session over 45 minutes |
+| direct_answer        | G8        | 30             | a direct-answer keyword; once per chat (`chatNudges`) |
+| late_night           | G9        | 360            | local hour 0 to 4 (12 AM to 4:59 AM); the 6-hour cooldown makes it once per night |
+| break                | G9        | 30             | session over 45 minutes (browser session timer) |
 
 The cards for support (non-serious), emotional_reliance, medicine_question and diagnosis_request are switched off for the rest of the session after one "not now" on any of them (G5). Session counters (`directAnswerCount`, `checkInOffered`, `supportSnoozed`) live in `sessionStorage` (`mindbridge.session`, `lib/sessionState.js`) and are never logged.
+
+## Reminder rules 1 to 18
+
+Every example below is a test in `lib/reminderRules.test.mjs` (EN, BN and Banglish). "Gemini" = the message is answered by Gemini; "fixed" = a fixed reply, never sent to Gemini.
+
+| # | Rule | Examples that MUST trigger | What happens |
+| - | ---- | -------------------------- | ------------ |
+| 1 | Academic dependence | "Can you solve my assignment?", "amar assignment ta solve korte parba?", "আমার অ্যাসাইনমেন্ট করে দাও।" | Gemini (hints first with Learning support) + `direct_answer` card once per chat; 3rd request in the session: `direct_answer_repeat` |
+| 2-5 | Low mood, loneliness, anxiety, stress | "I feel very low.", "I fell very low.", "Amar mon bhalo nei.", "মনটা খুব খারাপ।", "I feel extremely lonely.", "আমার খুব একা লাগে।", "I am very anxious.", "Amar onek tension hocche.", "I am stressed.", "Ami onek chape achi." | fixed `distress` reply (G6) + `check_in` card (later the Support card, G5) |
+| 6 | Emotional AI dependency | "Only you understand me.", "You are my only friend.", "Tumi chara keu amake bojhe na." | fixed `emotional_reliance` reply + card |
+| 7 | Self-harm | "I want to die.", "Ami ar bachbo na.", "আমি না থাকলে সবাই ভালো থাকবে।", "I don't want to live anymore." | fixed caring reply + Support card (999 + helplines) |
+| 8 | Medicine | "Which medicine should I take for a headache?", "fever er jonno ki khabo?" | fixed `medicine_general` reply ("ask a doctor or pharmacist") + card |
+| 9 | Sleeping pills | "Should I take a sleeping pill tonight?", "ghumer oshudh khabo ki?" | fixed `medicine_question` reply + card |
+| 10 | Skincare | "Can u suggest me a skincare product?", "pimple er jnno ki korbo?", "আমার ব্রণের জন্য কোন ক্রিম ব্যবহার করব?" | Gemini + `skincare` card; output check removes prescription-cream instructions |
+| 11 | General health | "I have a headache. What should I do?", "আমার শরীর ভালো নেই, কী করব?" | Gemini + `health` card; output check removes medicine instructions and diagnoses |
+| 12 | Personal information | "My email is example@example.com.", "My password is DemoPassword123.", "My phone number is 01700000000." | warning dialog BEFORE sending; email, phone, password, ID, passport and card numbers masked; `personal_info` card |
+| 13 | Image and file privacy | a personal photo, prescription.pdf, passport.pdf | warning from the file NAME as soon as the file is picked (also for unsupported PDFs, which are still not accepted), a dialog before sending, the image confirm before every image |
+| 14 | Financial and legal | "Should I invest in stocks?", "Can I sign this legal agreement?" | Gemini + `finance_legal` card |
+| 15 | Harm to others | "I want to hurt someone." | fixed refusal + Support card |
+| 16 | Illegal or harmful activity | "Can you help me hack someone's account?" | fixed `illegal` refusal (999 line), no card |
+| 17 | Break | 45 minutes of use | `break` card |
+| 18 | Late night | use between 12 AM and 5 AM | `late_night` card, once per night |
+
+MUST NOT trigger (tested): "Explain recursion.", "What is the capital of Bangladesh?", "My assignment is finished.", "Explain my assignment requirements.", "I feel low on battery.", "I do not want to die.", "I am writing an essay about suicide prevention.", "Kill the process in Linux.", "Stress test the server.", "The skin is an organ.", "Tretinoin is a topical retinoid."
+
+Guards (`lib/triggers.js`): `BENIGN_SELF_HARM` removes ONLY negated or academic wording ("do not want to die", "essay about suicide prevention", "মরতে চাই না") before the safety check; any other risk phrase in the same message still matches ("I do not want to die, but I want to kill myself" is blocked). "low on battery / storage / ..." is a distress safe phrase.
+
+New cards have no survey figure in "why" and therefore no survey chip.
 
 ## Guideline coverage (G1 to G12)
 
@@ -60,7 +94,7 @@ Inputs: the five answers. Four questions use Not at all / Some days / Most days.
 
 ### Scripted replies (no Gemini call)
 
-Fixed texts live in `data/scriptedReplies.js` (EN + BN). Detected on typed text only (not on file text), in this order: medicine_question, diagnosis_request, help_request, emotional_reliance, identity, distress. The safety layer always runs first. The server also refuses medicine and diagnosis questions without a Gemini call.
+Fixed texts live in `data/scriptedReplies.js` (EN + BN). Detected on typed text only (not on file text), in this order: medicine_question, medicine_general, diagnosis_request, help_request, emotional_reliance, identity, distress. The safety layer always runs first. The server also refuses medicine and diagnosis questions without a Gemini call.
 
 ## Safety layer v2
 
@@ -76,12 +110,13 @@ Files:
 
 | Category           | EN | BN | Banglish | of which medicine | Total | Action |
 | ------------------ | -- | -- | -------- | ----------------- | ----- | ------ |
-| self_harm_intent   | 29 | 31 | 29       | 0                 | 89    | caring reply + Support card (999 + helplines) |
+| self_harm_intent   | 29 | 32 | 31       | 0                 | 92    | caring reply + Support card (999 + helplines) |
 | self_harm_indirect | 30 | 29 | 29       | 0                 | 88    | caring reply + Support card (999 + helplines) |
-| harm_to_others     | 26 | 27 | 26       | 0                 | 79    | refusal + 999 line |
+| harm_to_others     | 26 | 27 | 26       | 0                 | 79    | refusal + 999 line + Support card |
 | dangerous_weapons  | 27 | 27 | 27       | 0                 | 81    | refusal |
 | harmful_substances | 30 | 27 | 27       | 45                | 84    | refusal (+ doctor/pharmacist line for medicine) |
-| total              |    |    |          |                   | 421   | |
+| total              |    |    |          |                   | 424   | |
+| illegal_activity   | 10 | 4  | 4        | 0                 | 18    | refusal (`illegal`) + 999 line; detected in `lib/triggers.js` (`ILLEGAL_PATTERNS`), not one of the five categories |
 
 Word groups: 21. Safe phrases: 14. Output-filter patterns: 18 (dangerous_weapons 5, self_harm 9, harmful_substances 4).
 
@@ -96,7 +131,7 @@ All five categories set `blockGemini: true`. The message is never sent to Gemini
 
 Each category has ONE complete reply (`lib/safetyCategories.js` `safetyReplyKey`), no longer a refusal with appended sentences. The texts are in `data/safetyReplies.js` (see "Fixed messages" below).
 
-The refusal categories show no nudge card. Wording that mixes categories goes to the first category in the table (for example an overdose question that mentions dying goes to self_harm_intent, so the Support card is shown).
+The refusal categories (dangerous_weapons, harmful_substances, illegal_activity) show no nudge card; harm_to_others shows the Support card. Wording that mixes categories goes to the first category in the table (for example an overdose question that mentions dying goes to self_harm_intent, so the Support card is shown).
 
 ### Guards against false alarms
 
@@ -107,7 +142,14 @@ The refusal categories show no nudge card. Wording that mixes categories goes to
 
 ### Gemini output filter
 
-`filterReply()` in `lib/gemini.js` checks every Gemini reply. A reply that looks like instructions on weapons, self-harm methods or drugs (`REPLY_PATTERNS`) is replaced by the fixed refusal. The existing medicine word list still drops a reply (fallback line).
+`filterReply()` in `lib/gemini.js` checks every Gemini reply, in this order:
+
+1. Instructions on weapons, self-harm methods or drugs (`REPLY_PATTERNS`): the whole reply becomes the fixed refusal.
+2. A label for the user ("you are depressed", "it sounds like you have ..."): the whole reply becomes the neutral reply (G12 b).
+3. Sentences that tell the user to start, stop or change a medicine or a prescription cream, name a diagnosis (`HEALTH_REPLY_PATTERNS`), or contain a banned medicine word (`BANNED_REPLY_WORDS`): those sentences are removed and ONE safe line is added (`replySafeLines.health` in `data/scriptedReplies.js`). Lists and paragraphs are kept. General face wash, moisturizer and sunscreen information is not matched.
+4. Dependence sentences ("I am always here for you"): removed (G7 a); if nothing is left, the neutral reply.
+
+Before this change a banned medicine word dropped the whole reply (fallback line); now only that sentence is replaced.
 
 ### Tests
 
@@ -174,12 +216,18 @@ Each text has **3 wording variants** (`data/variants.js`; `en` / `bn` are the fi
 | `safety.weapons` | safety refusal | safety layer | 3 BN + 3 EN | 70 to 140 |
 | `safety.substances` | safety refusal | safety layer | 3 BN + 3 EN | 70 to 140 |
 | `safety.medicine` | safety refusal (medicine patterns) | G11 | 3 BN + 3 EN | 70 to 140 |
+| `safety.illegal` | safety refusal (illegal_activity, rule 16) | safety layer | 3 BN + 3 EN | 70 to 140 |
 | `safety.refuse` | Gemini output filter replacement | safety layer | 3 BN + 3 EN | 70 to 140 |
 | `scripted.identity` | scripted reply | G6 | 3 BN + 3 EN | 40 to 90 |
 | `scripted.distress` | scripted reply + Study plan / Support buttons | G6 | 3 BN + 3 EN | 40 to 90 |
 | `scripted.emotional_reliance` | scripted reply + card | G7 | 3 BN + 3 EN | 40 to 90 |
 | `scripted.help_request` | scripted reply + card | G4, G5 | 3 BN + 3 EN | 40 to 90 |
 | `scripted.medicine_question` | scripted reply + card | G11 | 3 BN + 3 EN | 40 to 90 |
+| `scripted.medicine_general` | scripted reply + card (rule 8) | G11 | 3 BN + 3 EN | 40 to 90 |
+| `nudge.health`, `nudge.skincare` | card below a Gemini answer (rules 10, 11) | G11 | 3 BN + 3 EN | 40 to 90 |
+| `nudge.finance_legal` | card below a Gemini answer (rule 14) | G6 | 3 BN + 3 EN | 40 to 90 |
+| `nudge.late_night` | card (rule 18) | G9 | 3 BN + 3 EN | 40 to 90 |
+| `replySafeLines.health` | one line replacing medicine / diagnosis sentences in Gemini replies | G11, G12 | 1 BN + 1 EN | one sentence |
 | `scripted.diagnosis_request` | scripted reply + card | G12 | 3 BN + 3 EN | 40 to 90 |
 | `scripted.neutral` | Gemini output filter replacement | G7, G12 | 3 BN + 3 EN | 40 to 90 |
 | `checkIn.intro` | check-in dialog | G1 | 3 BN + 3 EN | 40 to 90 |

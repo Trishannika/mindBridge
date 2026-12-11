@@ -18,7 +18,15 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowUp, FileText, ImageIcon, ListChecks, Plus, Square, X } from "lucide-react";
 import Modal, { modalButton } from "./Modal.js";
 import { formatBytes, readTextFile, reencodeImage } from "./imageTools.js";
-import { checkImageFile, checkTextFile, describeFindings, prepareAttachmentText } from "../lib/attachments.js";
+import {
+  checkImageFile,
+  checkTextFile,
+  describeFindings,
+  describeTypedFindings,
+  prepareAttachmentText,
+  sensitiveFileName,
+} from "../lib/attachments.js";
+import { analyze } from "../lib/sanitizer.js";
 import { MAX_CHARS } from "../lib/chatProvider.js";
 
 const COUNTER_FROM = 800;
@@ -31,6 +39,10 @@ export default function Composer({ onSend, onStop, pending, t, lang, config, onC
   const [error, setError] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
   const [confirmImage, setConfirmImage] = useState(false);
+  // Rules 12 and 13: privacy warning BEFORE sending (typed personal details or
+  // a file name that suggests a private document). { text } or null.
+  const [confirmPrivacy, setConfirmPrivacy] = useState(null);
+  const [nameWarning, setNameWarning] = useState(null); // kind from sensitiveFileName()
   const [dragOver, setDragOver] = useState(false);
   const ref = useRef(null);
   const imageRef = useRef(null);
@@ -87,6 +99,8 @@ export default function Composer({ onSend, onStop, pending, t, lang, config, onC
 
   async function handleTextFile(f) {
     setError("");
+    // Rule 13: warn from the file name at once, also when the type is not supported.
+    setNameWarning(sensitiveFileName(f.name));
     const check = checkTextFile({ name: f.name, size: f.size });
     if (!check.ok) {
       setError(check.reason === "size" ? t.fileSizeError : check.reason === "empty" ? t.fileEmpty : t.fileTypeError);
@@ -107,6 +121,7 @@ export default function Composer({ onSend, onStop, pending, t, lang, config, onC
 
   async function handleImage(f) {
     setError("");
+    setNameWarning(sensitiveFileName(f.name));
     if (!imagesOn) {
       setError(t.imagesOff);
       return;
@@ -136,6 +151,7 @@ export default function Composer({ onSend, onStop, pending, t, lang, config, onC
   function clearAttachments() {
     setFile(null);
     setImage(null);
+    setNameWarning(null);
   }
 
   function doSend() {
@@ -153,9 +169,29 @@ export default function Composer({ onSend, onStop, pending, t, lang, config, onC
     requestAnimationFrame(resize);
   }
 
+  /** Privacy warning text for this message, or "" (rules 12 and 13). */
+  function privacyWarningText() {
+    const parts = [];
+    const typed = describeTypedFindings(analyze(value).findings, lang);
+    if (typed) parts.push(typed);
+    const kind = file ? sensitiveFileName(file.name) : null;
+    if (kind) parts.push(t.fileNameWarning[kind]);
+    return parts.join(" ");
+  }
+
   function submit() {
     if (pending || tooLong) return;
     if (value.trim() === "" && !file && !image) return;
+    const warning = privacyWarningText();
+    if (warning) {
+      setConfirmPrivacy({ text: warning });
+      return;
+    }
+    continueSend();
+  }
+
+  /** After the privacy check: the image confirm (if any), then send. */
+  function continueSend() {
     if (image) {
       setConfirmImage(true); // privacy confirmation before any image is sent
       return;
@@ -189,7 +225,7 @@ export default function Composer({ onSend, onStop, pending, t, lang, config, onC
         onDrop={handleDrop}
         className="relative rounded-input border border-line bg-surface shadow-md transition-[border-color,box-shadow] duration-(--dur) hover:border-line-strong focus-within:border-accent focus-within:shadow-glow focus-within:hover:border-accent"
       >
-        {(file || image || error) && (
+        {(file || image || error || nameWarning) && (
           <div className="flex flex-col gap-2 px-3.5 pt-3">
             {(file || image) && (
               <ul className="flex flex-wrap gap-2">
@@ -231,6 +267,11 @@ export default function Composer({ onSend, onStop, pending, t, lang, config, onC
                 {notice}
                 {notice && file?.truncated ? " " : ""}
                 {file?.truncated ? t.fileTruncated : ""}
+              </p>
+            )}
+            {nameWarning && (
+              <p role="status" className="text-caption text-warning">
+                {t.fileNameWarning[nameWarning]}
               </p>
             )}
             {error && (
@@ -398,6 +439,39 @@ export default function Composer({ onSend, onStop, pending, t, lang, config, onC
           </div>
         )}
       </form>
+
+      {confirmPrivacy && (
+        <Modal
+          title={t.privacyConfirmTitle}
+          onClose={() => setConfirmPrivacy(null)}
+          actions={
+            <>
+              <button
+                type="button"
+                className={modalButton.secondary}
+                onClick={() => {
+                  setConfirmPrivacy(null);
+                  ref.current?.focus();
+                }}
+              >
+                {t.privacyEdit}
+              </button>
+              <button
+                type="button"
+                className={modalButton.primary}
+                onClick={() => {
+                  setConfirmPrivacy(null);
+                  continueSend();
+                }}
+              >
+                {t.privacySend}
+              </button>
+            </>
+          }
+        >
+          <p>{confirmPrivacy.text}</p>
+        </Modal>
+      )}
 
       {confirmImage && (
         <Modal
