@@ -484,3 +484,101 @@ html[lang="bn"] {
     }
   }
 }
+
+/* ---------- New-chat (welcome) screen: compact, sized by viewport height ----------
+   Unlayered on purpose so it overrides the utility sizes inside <Logo>.
+   Order of shrinking on short screens: the hero first, then the cards. The
+   input block (.welcome-dock) is pinned and never shrinks. */
+.welcome-stack {
+  gap: clamp(8px, 1.8dvh, 18px);
+  padding-block: clamp(8px, 2dvh, 24px);
+}
+.welcome-hero {
+  padding: clamp(10px, 2.4dvh, 24px) clamp(14px, 3vw, 28px);
+}
+.welcome-hero .logo-full > svg {
+  width: clamp(26px, 4.4dvh, 40px);
+  height: clamp(26px, 4.4dvh, 40px);
+}
+.welcome-hero .logo-full > span:nth-child(2) {
+  margin-top: clamp(2px, 0.9dvh, 10px);
+}
+.welcome-hero .logo-full [data-wordmark] {
+  font-size: clamp(24px, 4.2dvh, 34px);
+  line-height: 1.1;
+}
+.welcome-hero .logo-full [data-tagline="1"] {
+  margin-top: clamp(2px, 0.6dvh, 6px);
+  font-size: clamp(13px, 1.9dvh, 15px);
+}
+.welcome-hero .logo-full > span:last-child {
+  margin-top: clamp(1px, 0.4dvh, 4px);
+}
+.welcome-title {
+  margin-top: clamp(6px, 1.6dvh, 16px);
+  font-size: clamp(17px, 2.9dvh, 24px);
+  line-height: 1.3;
+}
+.welcome-sub {
+  margin-top: clamp(2px, 0.6dvh, 6px);
+  font-size: clamp(13px, 1.9dvh, 15px);
+  line-height: 1.45;
+}
+.welcome-chip {
+  margin-top: clamp(6px, 1.3dvh, 12px);
+  font-size: var(--text-caption);
+  line-height: 1.45;
+}
+.welcome-card {
+  padding: clamp(8px, 1.4dvh, 12px);
+}
+.welcome-dock {
+  padding-bottom: clamp(6px, 1.4dvh, 14px);
+}
+.welcome-checkin {
+  margin-top: clamp(4px, 0.8dvh, 8px);
+}
+/* Short screens: reduce the hero further. */
+@media (max-height: 700px) {
+  .welcome-hero .logo-full [data-tagline="2"] {
+    font-size: 11px;
+  }
+  .welcome-card-prompt {
+    -webkit-line-clamp: 1;
+    line-clamp: 1;
+  }
+}
+/* Very short screens: then the cards show their title only. */
+@media (max-height: 600px) {
+  .welcome-card-prompt {
+    display: none;
+  }
+}
+/* Narrow phones: tighter hero and cards (the header and the wrapped
+   safety line take more of the height here). */
+@media (max-width: 479px) {
+  .welcome-stack {
+    gap: 8px;
+    padding-block: 6px;
+  }
+  .welcome-hero {
+    padding: clamp(8px, 1.4dvh, 16px) 12px;
+  }
+  .welcome-hero .logo-full > svg {
+    width: clamp(24px, 4dvh, 36px);
+    height: clamp(24px, 4dvh, 36px);
+  }
+  .welcome-title {
+    margin-top: clamp(4px, 1dvh, 12px);
+    font-size: clamp(16px, 2.6dvh, 20px);
+  }
+  .welcome-card {
+    padding: 6px 8px;
+  }
+  .welcome-sub {
+    font-size: 13px;
+  }
+  .welcome-chip {
+    padding-inline: 10px;
+  }
+}

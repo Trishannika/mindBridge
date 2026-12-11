@@ -560,68 +560,76 @@ export default function ChatView() {
     </p>
   );
 
-  // Empty chat: greeting, the input centred under it, suggestion pills,
-  // and a faint link to the persona demo. After the first message the input
-  // moves to the bottom.
+  // Empty chat: a compact hero and four suggestion cards in the area above,
+  // which only scrolls on very small screens; the input, the safety line and
+  // the optional check-in are pinned to the bottom so they are always visible.
+  // Sizes follow the viewport height (welcome-* classes in app/globals.css).
   if (empty) {
     return (
-      <main className="relative flex min-h-0 flex-1 flex-col overflow-y-auto">
-        <div className="relative mx-auto flex w-full max-w-[760px] flex-1 flex-col justify-center gap-4 px-4 py-4 sm:gap-6 sm:py-10">
-          {/* Hero card: the full logo lockup (mark, wordmark, both tagline
-              lines), the greeting, one line and the survey chip. The teal glow
-              stays inside this card (hero-card utility). */}
-          <section
-            aria-labelledby="hero-tagline"
-            className="hero-card relative overflow-hidden rounded-[var(--radius-lg)] border border-line px-4 py-6 text-center shadow-sm sm:px-10 sm:py-10"
-          >
-            <div className="flex flex-col items-center">
-              <Logo variant="full" size={48} wordmarkSize="lg" align="center" lang={s.lang} />
-              <h1 id="hero-tagline" className="mt-5 text-title font-semibold tracking-[-0.01em] text-fg sm:text-display">
-                {t.greeting}
-              </h1>
-              <p className="mt-2 max-w-[52ch] text-body text-muted">{t.greetingSub}</p>
-              <p className="mt-4 inline-flex max-w-full items-center rounded-full border border-accent/40 px-3 py-1 text-label font-medium text-accent">
-                <span className="min-w-0">{t.heroChip}</span>
-              </p>
+      <main className="relative flex min-h-0 flex-1 flex-col">
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          <div className="mx-auto flex min-h-full w-full max-w-[760px] flex-col px-4">
+            <div className="welcome-stack my-auto flex flex-col">
+              {/* Hero card: the full logo lockup (mark, wordmark, both tagline
+                  lines), the greeting, one line and the survey chip. The teal glow
+                  stays inside this card (hero-card utility). */}
+              <section
+                aria-labelledby="hero-tagline"
+                className="welcome-hero hero-card relative overflow-hidden rounded-[var(--radius-lg)] border border-line text-center shadow-sm"
+              >
+                <div className="flex flex-col items-center">
+                  <Logo variant="full" size={40} wordmarkSize="md" align="center" lang={s.lang} />
+                  <h1 id="hero-tagline" className="welcome-title font-semibold tracking-[-0.01em] text-fg">
+                    {t.greeting}
+                  </h1>
+                  <p className="welcome-sub max-w-[52ch] text-muted">{t.greetingSub}</p>
+                  <p className="welcome-chip inline-flex max-w-full items-center rounded-full border border-accent/40 px-3 py-0.5 font-medium text-accent">
+                    <span className="min-w-0">{t.heroChip}</span>
+                  </p>
+                </div>
+              </section>
+              {/* Four suggestion cards, 2x2 (title only on narrow phones and short screens). */}
+              <ul className="relative grid grid-cols-2 gap-2">
+                {t.suggestions.map((sug) => {
+                  const Icon = SUGGESTION_ICONS[sug.icon];
+                  return (
+                    <li key={sug.icon}>
+                      <button
+                        type="button"
+                        onClick={() => handleSend(sug.prompt)}
+                        disabled={demoOnly}
+                        className="welcome-card group flex h-full w-full items-center gap-2.5 rounded-card border border-line bg-surface text-left min-[480px]:items-start shadow-sm transition-[border-color,background-color,translate] hover:-translate-y-px hover:border-accent/50 hover:bg-hover active:bg-surface-3 disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:hover:translate-y-0"
+                      >
+                        <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-control bg-accent-soft text-accent">
+                          <Icon className="h-4 w-4" strokeWidth={1.75} aria-hidden />
+                        </span>
+                        <span className="min-w-0">
+                          <span className="block text-label font-medium text-fg sm:text-item">{sug.title}</span>
+                          <span className="welcome-card-prompt mt-0.5 line-clamp-2 hidden text-caption text-muted min-[480px]:block">
+                            {sug.prompt}
+                          </span>
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
             </div>
-          </section>
-          {/* Four suggestion cards, 2x2 (title only on narrow phones). */}
-          <ul className="relative grid grid-cols-2 gap-2 sm:gap-3">
-            {t.suggestions.map((sug) => {
-              const Icon = SUGGESTION_ICONS[sug.icon];
-              return (
-                <li key={sug.icon}>
-                  <button
-                    type="button"
-                    onClick={() => handleSend(sug.prompt)}
-                    disabled={demoOnly}
-                    className="group flex h-full w-full items-center gap-3 rounded-card border border-line bg-surface p-3 text-left min-[480px]:items-start min-[480px]:p-4 shadow-sm transition-[border-color,background-color,translate] hover:-translate-y-px hover:border-accent/50 hover:bg-hover active:bg-surface-3 disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:hover:translate-y-0"
-                  >
-                    <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-control bg-accent-soft text-accent">
-                      <Icon className="h-[18px] w-[18px]" strokeWidth={1.75} aria-hidden />
-                    </span>
-                    <span className="min-w-0">
-                      <span className="block text-item font-medium text-fg">{sug.title}</span>
-                      <span className="mt-0.5 line-clamp-2 hidden text-label text-muted min-[480px]:block">{sug.prompt}</span>
-                    </span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-          <div className="relative">
-            {temporaryNote}
-            {composer}
-            {safetyLine}
           </div>
+        </div>
+        {/* Pinned to the bottom of the chat area. */}
+        <div className="welcome-dock relative mx-auto w-full max-w-[760px] shrink-0 px-4">
+          {temporaryNote}
+          {composer}
+          {safetyLine}
           {/* G1: the optional check-in stays reachable from the empty state. */}
-          <div className="relative -mt-2 flex justify-center">
+          <div className="welcome-checkin flex justify-center">
             <button
               type="button"
               onClick={() => openCheckIn("new")}
-              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line px-3 text-label font-medium text-muted transition-colors hover:bg-hover hover:text-fg active:bg-surface-3"
+              className="inline-flex h-8 items-center gap-1.5 rounded-full border border-line px-3 text-label font-medium text-muted transition-colors hover:bg-hover hover:text-fg active:bg-surface-3"
             >
-              <ClipboardCheck className="h-[18px] w-[18px]" strokeWidth={1.75} aria-hidden />
+              <ClipboardCheck className="h-4 w-4" strokeWidth={1.75} aria-hidden />
               {t.checkInAction}
             </button>
           </div>
